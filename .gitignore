@@ -1,0 +1,34 @@
+# === KREDENSIAL — JANGAN PERNAH DI-COMMIT ===
+.env
+.env.*
+*.pem
+*.key
+credentials
+aws_credentials
+.aws/
+**/secrets.*
+
+# === Data & artefak model ===
+data/
+*.parquet
+*.csv
+!tests/fixtures/*.csv
+models/
+artifacts/
+mlruns/
+
+# === Python ===
+.venv/
+__pycache__/
+*.py[cod]
+.pytest_cache/
+.ruff_cache/
+*.egg-info/
+
+# === OS & editor ===
+.DS_Store
+.vscode/
+.idea/
+
+# === Lokal Claude Code ===
+.claude/settings.local.json
