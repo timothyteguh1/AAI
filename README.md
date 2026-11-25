@@ -150,9 +150,19 @@ Tahap 0 — validasi environment & kelayakan teknis.
 | Langkah | Status |
 |---|---|
 | 0.A Environment lokal | ✅ selesai |
-| 0.B Audit AWS Learner Lab | ⏳ menunggu kredensial |
-| 0.C Kelayakan web service BI | ⬜ belum |
-| 0.D Snapshot & profiling data | ⬜ belum |
-| 0.E Repo & CI | 🔄 berjalan |
+| 0.B Audit AWS Learner Lab | 🔶 sebagian — S3, Lambda, EventBridge, LabRole terbukti |
+| 0.C Kelayakan web service BI | 🔶 sebagian — dari browser ✅, dari Lambda ❓ |
+| 0.D Snapshot & profiling data | ✅ selesai — 3.274 hari, 2013–2026 |
+| 0.E Repo & CI | ✅ selesai |
+
+## Menjalankan test
+
+```bash
+uv run pytest -v        # test
+uv run ruff check .     # lint
+uv run ruff format .    # rapikan format
+```
+
+CI menjalankan ketiganya otomatis setiap push, plus pemindaian pola kredensial AWS.
 
 Tenggat: **progress 4 Desember 2026** · **final 13 Januari 2027**

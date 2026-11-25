@@ -1,0 +1,49 @@
+name: CI
+
+on:
+  push:
+    branches: [master, main]
+  pull_request:
+  workflow_dispatch:
+
+jobs:
+  test:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+
+      - name: Pasang uv
+        uses: astral-sh/setup-uv@v5
+        with:
+          enable-cache: true
+
+      - name: Pasang Python 3.11 dan dependensi
+        run: uv sync --locked
+
+      - name: Lint (ruff)
+        run: uv run ruff check .
+
+      - name: Cek format (ruff)
+        run: uv run ruff format --check .
+
+      - name: Test (pytest)
+        run: uv run pytest -v
+
+  cek-kredensial-bocor:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+
+      # Jaring pengaman: menolak PR yang tidak sengaja membawa kredensial AWS.
+      # Lebih murah menggagalkan CI daripada mencabut kredensial yang sudah ter-push.
+      # Polanya menuntut ADA NILAI panjang setelah tanda sama dengan, supaya contoh
+      # placeholder di dokumentasi (misal "aws_secret_access_key = ...") tidak ikut kena.
+      - name: Cari pola kredensial AWS
+        run: |
+          if grep -rInE \
+               '(aws_secret_access_key|aws_session_token)[[:space:]]*=[[:space:]]*[A-Za-z0-9/+=]{20,}|AKIA[0-9A-Z]{16}' \
+               --exclude-dir=.git --exclude-dir=.github . ; then
+            echo "::error::Terdeteksi pola kredensial AWS. Jangan commit kredensial."
+            exit 1
+          fi
+          echo "Bersih — tidak ada pola kredensial ditemukan."
