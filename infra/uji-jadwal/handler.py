@@ -1,23 +1,5 @@
-"""Lambda sekali pakai untuk menjawab SATU pertanyaan.
-
-Pertanyaannya: apakah EventBridge Scheduler tetap menembak Lambda ketika sesi AWS Academy
-Learner Lab sudah ditutup?
-
-Jawabannya menentukan apakah janji proposal bagian 2.2a — data diperbarui otomatis setiap
-hari kerja — bisa dipenuhi di Learner Lab apa adanya (Jalur A), atau pipeline-nya harus
-dipindah ke lingkungan lain (Jalur C).
-
-Fungsi ini meninggalkan dua jejak setiap kali dipanggil:
-
-1. Satu baris di CloudWatch Logs
-2. Satu object kecil di S3, dinamai menurut waktu pemanggilan
-
-Dua jejak karena keduanya saling menutupi kelemahan. Log CloudWatch gampang dibaca tapi
-punya masa simpan. Daftar object S3 lebih kaku tapi jadi bukti yang tidak terbantah: nama
-file-nya sendiri adalah timestamp-nya.
-
-HAPUS fungsi ini beserta schedule-nya setelah pertanyaannya terjawab.
-"""
+# Sekali pakai: menguji apakah EventBridge Scheduler tetap memanggil Lambda
+# saat sesi Learner Lab tutup. Jawabannya: tidak, karena policy voc-cancel-cred.
 
 import datetime
 import json

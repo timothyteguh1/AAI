@@ -1,22 +1,11 @@
-"""Parser response wsKursBI getSubKursJisdor3 menjadi DataFrame tervalidasi.
-
-Modul ini sengaja tidak tahu-menahu soal cara data itu didapat. Yang masuk adalah XML
-mentah — entah dari permintaan HTTP di Lambda, entah dari file yang diunduh lewat browser.
-Dengan begitu logika parsing dan validasinya sama persis di kedua jalur, dan bisa diuji
-tanpa menyentuh jaringan sama sekali.
-
-Validasinya menolak data yang mencurigakan, bukan memperbaikinya diam-diam. Pipeline yang
-diam-diam membetulkan data adalah pipeline yang menyembunyikan masalah.
-"""
-
 from __future__ import annotations
 
 import io
 
 import pandas as pd
 
-# Nama kolom di response memakai akhiran "_subkursasing" ("kurs asing") walaupun ini JISDOR.
-# Bank Indonesia memakai ulang skema tabel yang sama untuk beberapa jenis kurs.
+# Response memakai akhiran "_subkursasing" walaupun ini JISDOR — BI memakai ulang
+# skema tabel kurs asing. Bukan tanda salah endpoint.
 KOLOM_TANGGAL = "tgl_subkursasing"
 KOLOM_BELI = "beli_subkursasing"
 KOLOM_JUAL = "jual_subkursasing"
@@ -28,23 +17,17 @@ TANGGAL_JISDOR_PERTAMA = pd.Timestamp("2013-05-20")
 
 
 class DataTidakValid(ValueError):
-    """Response terbaca, tapi isinya tidak lolos pemeriksaan."""
+    pass
 
 
 def parse_jisdor_xml(xml: str | bytes) -> pd.DataFrame:
-    """Ubah XML diffgram jadi DataFrame dua kolom: `tanggal` dan `kurs`.
-
-    Mengembalikan DataFrame kosong kalau response memang tidak berisi baris — ini sah,
-    misalnya ketika rentang yang diminta hanya berisi akhir pekan atau hari libur.
-    """
-    # `pd.read_xml` menolak bytes mentah, padahal itu justru yang dikembalikan klien HTTP
-    # di Lambda. Dibungkus di sini supaya pemanggil tidak perlu memikirkannya.
+    # pd.read_xml menolak bytes mentah, padahal itu yang dikembalikan klien HTTP.
     sumber = io.BytesIO(xml) if isinstance(xml, bytes) else io.StringIO(xml)
 
     try:
         mentah = pd.read_xml(sumber, xpath=".//Table")
     except ValueError:
-        # pandas melempar ValueError kalau xpath tidak menemukan satu node pun.
+        # xpath tidak menemukan node: rentang kosong, bukan kegagalan.
         return _bingkai_kosong()
 
     if mentah.empty:
@@ -64,8 +47,7 @@ def parse_jisdor_xml(xml: str | bytes) -> pd.DataFrame:
             ),
             "kurs": pd.to_numeric(mentah[KOLOM_BELI], errors="coerce"),
             "kurs_jual": pd.to_numeric(mentah[KOLOM_JUAL], errors="coerce"),
-            # Nilainya datang dengan spasi di belakang: "USD ". Tanpa strip, setiap
-            # pembandingan string gagal diam-diam.
+            # Nilainya datang sebagai "USD " dengan spasi di belakang.
             "mata_uang": mentah[KOLOM_MATA_UANG].astype("string").str.strip(),
         }
     )
@@ -74,10 +56,7 @@ def parse_jisdor_xml(xml: str | bytes) -> pd.DataFrame:
 
 
 def validasi(df: pd.DataFrame, batas_atas: pd.Timestamp | None = None) -> pd.DataFrame:
-    """Jalankan pemeriksaan proposal bagian 3.2. Melempar `DataTidakValid` bila gagal.
-
-    Mengembalikan DataFrame berisi kolom `tanggal` dan `kurs` saja.
-    """
+    # Pemeriksaan proposal bagian 3.2. Data mencurigakan ditolak, bukan diperbaiki.
     if df.empty:
         return _bingkai_kosong()
 
@@ -88,8 +67,8 @@ def validasi(df: pd.DataFrame, batas_atas: pd.Timestamp | None = None) -> pd.Dat
     if len(salah_mata_uang):
         masalah.append(f"mata uang bukan {MATA_UANG_DIHARAPKAN}: {list(salah_mata_uang)}")
 
-    # JISDOR adalah kurs referensi tunggal, jadi beli dan jual selalu sama. Kalau suatu
-    # hari berbeda, ada yang berubah di sisi BI dan harus ditinjau manusia.
+    # JISDOR kurs referensi tunggal: beli dan jual selalu sama. Kalau berbeda,
+    # ada yang berubah di sisi BI dan harus ditinjau manusia.
     if beda := int((df["kurs"] != df["kurs_jual"]).sum()):
         masalah.append(f"{beda} baris dengan beli != jual")
 
@@ -102,7 +81,6 @@ def validasi(df: pd.DataFrame, batas_atas: pd.Timestamp | None = None) -> pd.Dat
     if pekan := int(df["tanggal"].dt.day_of_week.isin([5, 6]).sum()):
         masalah.append(f"{pekan} baris jatuh pada akhir pekan")
 
-    # Menolak data yang mengaku sudah terbit padahal belum waktunya.
     if depan := int((df["tanggal"] > batas_atas).sum()):
         masalah.append(f"{depan} baris bertanggal setelah {batas_atas.date()}")
 

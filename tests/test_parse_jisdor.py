@@ -1,10 +1,3 @@
-"""Uji parser JISDOR.
-
-XML contoh ditulis inline, bukan di file terpisah, supaya saat membaca test ini terlihat
-jelas bentuk data yang sedang diuji — termasuk keanehannya, seperti spasi di belakang
-nilai mata uang.
-"""
-
 import pandas as pd
 import pytest
 
@@ -12,7 +5,6 @@ from src.ingestion.parse_jisdor import DataTidakValid, parse_jisdor_xml, validas
 
 
 def bungkus(baris_baris: str) -> str:
-    """Bungkus baris <Table> dengan amplop diffgram seperti yang dikirim wsKursBI."""
     return f"""<?xml version="1.0" encoding="utf-8"?>
 <DataSet xmlns="http://tempuri.org/">
   <diffgr:diffgram xmlns:msdata="urn:schemas-microsoft-com:xml-msdata"
@@ -41,21 +33,18 @@ BATAS = pd.Timestamp("2026-11-25")
 
 
 def test_parse_mengurutkan_menaik():
-    """Response datang terbaru-dulu; kita butuh terlama-dulu untuk deret waktu."""
     df = parse_jisdor_xml(bungkus(baris(SELASA, "18204.00") + baris(SENIN, "18223.00")))
 
     assert list(df["tanggal"].dt.strftime("%Y-%m-%d")) == [SENIN, SELASA]
 
 
 def test_spasi_di_belakang_mata_uang_dibuang():
-    """Nilai aslinya "USD " — tanpa strip, validasi gagal diam-diam."""
     df = parse_jisdor_xml(bungkus(baris(SENIN, "18223.00")))
 
     assert df["mata_uang"].iloc[0] == "USD"
 
 
 def test_rentang_kosong_bukan_error():
-    """Rentang yang hanya berisi akhir pekan atau hari libur itu sah, bukan kegagalan."""
     df = parse_jisdor_xml(bungkus(""))
 
     assert df.empty
@@ -87,6 +76,5 @@ def test_validasi_meloloskan_data_wajar():
     ],
 )
 def test_validasi_menolak_data_mencurigakan(nama, isi, pesan):
-    """Setiap pemeriksaan di proposal bagian 3.2 harus benar-benar menolak, bukan memperbaiki."""
     with pytest.raises(DataTidakValid, match=pesan):
         validasi(parse_jisdor_xml(bungkus(isi)), batas_atas=BATAS)

@@ -1,19 +1,7 @@
-"""Uji bahwa environment punya semua yang dibutuhkan proyek ini.
-
-Test ini sengaja dibuat "bodoh" — tidak menguji logika apa pun, hanya memastikan setiap
-pustaka yang dipakai di proposal benar-benar bisa di-import DAN dijalankan. Alasannya: paket
-yang berhasil ter-install belum tentu berhasil jalan. Contoh nyata di proyek ini, XGBoost di
-macOS ter-install dengan mulus tapi gagal saat import karena OpenMP runtime tidak ada.
-
-Kalau CI atau laptop anggota tim bermasalah, test ini yang pertama memberi tahu di mana
-letak masalahnya.
-"""
-
 import sys
 
 
 def test_python_versi_311():
-    """Harus 3.11 agar cocok dengan runtime AWS Lambda dan Glue Python Shell."""
     assert sys.version_info[:2] == (3, 11), f"Butuh Python 3.11, dapat {sys.version.split()[0]}"
 
 
@@ -30,7 +18,6 @@ def test_semua_pustaka_bisa_diimport():
 
 
 def test_arima_bisa_fit():
-    """Model statistik untuk proposal bagian 4.2."""
     import numpy as np
     import pandas as pd
     from statsmodels.tsa.arima.model import ARIMA
@@ -42,11 +29,8 @@ def test_arima_bisa_fit():
     assert hasil.forecast(steps=1).notna().all()
 
 
+# Test ini yang menangkap masalah libomp di macOS.
 def test_xgboost_bisa_fit():
-    """Model machine learning untuk proposal bagian 4.3.
-
-    Ini yang menangkap masalah libomp di macOS.
-    """
     import numpy as np
     import pandas as pd
     from xgboost import XGBRegressor
@@ -61,7 +45,6 @@ def test_xgboost_bisa_fit():
 
 
 def test_parquet_bisa_baca_tulis(tmp_path):
-    """Format penyimpanan dataset terkurasi, proposal bagian 3.2."""
     import pandas as pd
 
     berkas = tmp_path / "jisdor.parquet"
