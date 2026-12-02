@@ -131,10 +131,15 @@ def jalankan(
     return tabel
 
 
-def arah(perubahan: pd.Series) -> pd.Series:
+# JISDOR terbit dalam rupiah bulat. Perubahan prediksi di bawah setengah rupiah tidak mengubah
+# kurs yang terbit, jadi dihitung "tetap", bukan tebakan naik atau turun.
+TOLERANSI_ARAH = 0.5
+
+
+def arah(perubahan: pd.Series, toleransi: float = TOLERANSI_ARAH) -> pd.Series:
     """Tiga kategori: naik, turun, tetap."""
     return pd.Series(
-        np.select([perubahan > 0, perubahan < 0], ["naik", "turun"], "tetap"),
+        np.select([perubahan >= toleransi, perubahan <= -toleransi], ["naik", "turun"], "tetap"),
         index=perubahan.index,
     )
 

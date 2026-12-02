@@ -215,12 +215,28 @@ def test_akurasi_arah_tiga_kategori():
 
 def test_random_walk_akurasi_arah_sama_dengan_proporsi_tetap(data):
     hasil = jalankan(data, RandomWalk())
+    # Kurs dibulatkan ke rupiah seperti JISDOR, lalu tiga hari dibuat tidak berubah.
+    hasil[["aktual", "kurs_asal", "prediksi"]] = hasil[["aktual", "kurs_asal", "prediksi"]].round()
     hasil.loc[hasil.index[:3], "aktual"] = hasil.loc[hasil.index[:3], "kurs_asal"]
+    tetap = (hasil["aktual"] == hasil["kurs_asal"]).mean()
     metrik = hitung_metrik(hasil).iloc[0]
-    assert metrik["akurasi_arah"] == pytest.approx(3 / len(hasil))
+    assert tetap >= 3 / len(hasil)
+    assert metrik["akurasi_arah"] == pytest.approx(tetap)
 
 
 def test_periksa_izin_menolak_bagian_tidak_dikenal():
     with pytest.raises(ValueError, match="tidak dikenal"):
         periode.periksa_izin("besok")
     periode.periksa_izin("validasi")
+
+
+def test_perubahan_di_bawah_setengah_rupiah_dihitung_tetap():
+    # Prediksi 16782,00001 dari asal 16782 tidak mengubah kurs yang terbit (rupiah bulat).
+    assert list(arah(pd.Series([0.00001, -0.3, 0.5, -0.5, 0.49]))) == [
+        "tetap",
+        "tetap",
+        "naik",
+        "turun",
+        "tetap",
+    ]
+    assert list(arah(pd.Series([0.00001]), toleransi=0.0)) == ["naik"]
