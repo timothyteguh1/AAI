@@ -13,6 +13,7 @@ dependencies = [
     "streamlit>=1.40",
     "boto3>=1.35",
     "yfinance>=0.2.40",
+    "certifi>=2024.2",
 ]
 
 [dependency-groups]

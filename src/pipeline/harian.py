@@ -16,6 +16,7 @@ from __future__ import annotations
 import argparse
 import json
 import shutil
+import ssl
 import sys
 import time
 import urllib.error
@@ -25,6 +26,7 @@ from datetime import UTC, date, datetime
 from pathlib import Path
 from tempfile import NamedTemporaryFile
 
+import certifi
 import pandas as pd
 
 from src.evaluation import periode
@@ -54,12 +56,20 @@ class GagalSementara(Exception):
 
 
 class AksesDitolak(Exception):
-    """Sumber menolak permintaan. Tidak dicoba ulang dan tidak diakali."""
+    """Sumber menolak permintaan atau sertifikatnya tidak bisa diverifikasi. Tidak dicoba ulang."""
 
 
-def ambil_bi(mulai: date, akhir: date, buka: Callable = urllib.request.urlopen) -> bytes:
+# Bundel CA certifi, bukan bawaan sistem: /etc/ssl/cert.pem di macOS belum memuat
+# GlobalSign Root R46 yang dipakai bi.go.id. Verifikasi sertifikat tidak pernah dimatikan.
+KONTEKS_TLS = ssl.create_default_context(cafile=certifi.where())
+
+
+def ambil_bi(mulai: date, akhir: date, buka: Callable | None = None) -> bytes:
     url = f"{ENDPOINT}?mts=USD&startDate={mulai:%Y-%m-%d}&endDate={akhir:%Y-%m-%d}"
     permintaan = urllib.request.Request(url, headers={"User-Agent": USER_AGENT})
+    buka = (
+        buka or urllib.request.build_opener(urllib.request.HTTPSHandler(context=KONTEKS_TLS)).open
+    )
     try:
         with buka(permintaan, timeout=BATAS_WAKTU) as respons:
             return respons.read()
@@ -67,7 +77,11 @@ def ambil_bi(mulai: date, akhir: date, buka: Callable = urllib.request.urlopen) 
         if error.code == 429 or error.code >= 500:
             raise GagalSementara(f"HTTP {error.code}") from error
         raise AksesDitolak(f"HTTP {error.code}") from error
-    except (urllib.error.URLError, TimeoutError, ConnectionError) as error:
+    except urllib.error.URLError as error:
+        if isinstance(error.reason, ssl.SSLCertVerificationError):
+            raise AksesDitolak(f"sertifikat tidak valid: {error.reason}") from error
+        raise GagalSementara(f"URLError: {error.reason}") from error
+    except (TimeoutError, ConnectionError) as error:
         raise GagalSementara(f"{type(error).__name__}: {error}") from error
 
 

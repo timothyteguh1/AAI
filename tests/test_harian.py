@@ -1,5 +1,6 @@
 import io
 import json
+import ssl
 import subprocess
 import sys
 import urllib.error
@@ -252,6 +253,7 @@ def test_ambil_bi_memakai_user_agent_proyek_dan_rentang():
         (urllib.error.URLError("reset"), GagalSementara),
         (TimeoutError(), GagalSementara),
         (urllib.error.HTTPError("u", 403, "x", {}, None), AksesDitolak),
+        (urllib.error.URLError(ssl.SSLCertVerificationError("self-signed")), AksesDitolak),
     ],
 )
 def test_ambil_bi_membedakan_gangguan_sementara_dan_penolakan(galat, jenis):
