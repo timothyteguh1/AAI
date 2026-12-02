@@ -65,7 +65,7 @@ Arsitektur proposal jalan apa adanya. Modul `src/pipeline/harian.py` dibungkus s
 
 | | |
 |---|---|
-| Pengambilan | 1 percobaan, rentang 21 Nov–2 Des. Enam tanggal yang tumpang-tindih identik dengan snapshot |
+| Pengambilan | 1 percobaan, rentang 21 Nov–2 Des, 8 baris. Tujuh tanggal yang tumpang-tindih (23 Nov–1 Des) identik dengan snapshot |
 | Observasi baru | 2 Desember 2026, Rp18.403 |
 | Run model | `20261202T125045Z-67a37b5`, kode tanpa perubahan belum di-commit, 3.279 observasi, MAE validasi sama dengan [perbandingan resmi](hasil-perbandingan.md) |
 | Run ulang hari yang sama | "tidak ada data baru", snapshot tidak berubah, model tidak dilatih ulang |
@@ -77,7 +77,7 @@ Tiga skenario ketahanan §6.1 sudah diuji dengan tes lokal di [`tests/test_haria
 
 | Skenario | Perilaku |
 |---|---|
-| (a) API gagal sementara | Timeout, gangguan jaringan, HTTP 429 dan 5xx dicoba ulang 3 kali dengan jeda 2 lalu 4 detik. HTTP 4xx lain dan sertifikat tidak valid tidak dicoba ulang |
+| (a) API gagal sementara | Timeout, gangguan jaringan, HTTP 429 dan 5xx dicoba sampai 3 kali, dengan jeda 2 lalu 4 detik di antaranya. HTTP 4xx lain dan sertifikat tidak valid tidak dicoba ulang |
 | (b) Respons invalid | Ditolak, respons disimpan untuk diperiksa, snapshot tidak berubah. Kurs lama yang berubah, tanggal lama yang hilang atau baru muncul, dan respons kosong untuk rentang tersimpan juga ditolak |
 | (c) Model gagal | JSON dashboard sebelumnya tetap. Data valid tetap tersimpan, dan run berikutnya melatih ulang walaupun tidak ada data baru |
 
@@ -90,10 +90,10 @@ uv run python -m src.pipeline.harian --latih-prediksi semua \
 JISDOR_HASIL=artifacts/jisdor-harian.json uv run streamlit run dashboard/app.py
 ```
 
-`--latih-prediksi` wajib diisi `semua` atau `tanpa-uji` sampai tim memutuskan. Pilihannya tercatat di setiap run. `--benih` hanya dipakai saat snapshot harian belum ada.
+`--latih-prediksi` wajib diisi `semua` atau `tanpa-uji` sampai tim memutuskan. Pilihannya tercatat di setiap run. Opsi `tanpa-uji` juga sudah dicoba dengan ketiga model sungguhan (run `20261202T125412Z-c17ff1c`): model dilatih sampai 31 Desember 2025, dan prediksinya dari kurs 2 Desember adalah Rp18.403,00 untuk random walk dan ARIMA serta Rp18.408,66 untuk XGBoost. `--benih` hanya dipakai saat snapshot harian belum ada.
 
 ## Keputusan tim yang masih terbuka
 
 1. Jalur A atau C, setelah bukti nomor 1 dan 3 masuk.
 2. Tempat penyimpanan snapshot dan hasil kalau Jalur C.
-3. Apakah model untuk prediksi harian boleh dilatih dengan data periode uji Januari–September 2026. [Perbandingan](hasil-perbandingan.md#prediksi-hari-kerja-berikutnya)
+3. Apakah model untuk prediksi harian boleh dilatih dengan data periode uji Januari–September 2026. [Perbandingan](hasil-perbandingan.md#prediksi-hari-kerja-berikutnya) Dengan `tanpa-uji`, parameter model berhenti di akhir 2025 dan observasi baru hanya menjadi masukan prediksi, tidak pernah melatih ulang model. Ini bertentangan dengan proposal §6, yang meminta observasi baru yang valid memicu training. Dengan `semua`, data uji ikut melatih model prediksi harian, tetapi evaluasi akhir 1.9 tetap memakai walk-forward yang hanya melihat data sebelum tiap tanggal target.
