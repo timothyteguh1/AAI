@@ -28,7 +28,7 @@ Status: ✅ selesai · 🟡 sebagian · ⬜ belum. Langkah bertanda ★ ditambah
 | 0.D | Snapshot dan profil data | ✅ | Tim · [profil data](data-profile.md) |
 | 0.E | Repo dan CI | ✅ | Tim |
 
-Catatan: hasil uji jadwal saat lab tertutup ([matriks §9](aws-capability-matrix.md#9-uji-ketahanan-lintas-sesi--sedang-berjalan)) dan GET API BI dari Lambda belum tercatat di repo. Keduanya dibawa ke 2.0 dan 2.1. GET API BI dengan User-Agent nama proyek berhasil dari laptop dan dari runner GitHub Actions pada 2 Des 2026; dari Lambda belum.
+Catatan: GET API BI dengan User-Agent nama proyek berhasil dari laptop, runner GitHub Actions, dan Lambda pada 2 Des 2026 ([matriks §12](aws-capability-matrix.md#12-uji-ulang-di-akun-learner-lab-aaron--2-desember-2026)). Uji jadwal saat lab tertutup sedang berjalan ulang di akun Aaron, dibawa ke 2.0.
 
 ## Fase 1 Fondasi dan model
 
@@ -48,8 +48,8 @@ Catatan: hasil uji jadwal saat lab tertutup ([matriks §9](aws-capability-matrix
 
 | # | Langkah | Status | Oleh | Yang kurang |
 |---|---|---|---|---|
-| ★2.0 | Keputusan Jalur A atau C | 🟡 | Aaron (draf), tim | Usulan Jalur C bersyarat. Menunggu bukti jadwal saat lab tutup dan GET API BI dari Lambda, lalu persetujuan tim. [Usulan](keputusan-arsitektur.md) |
-| 2.1 | Lambda ingestion | 🟡 | Aaron | Logika ambil ulang sejak tanggal valid terakhir ada di `src/pipeline/harian.py`. Belum dibungkus Lambda, dan GET dari Lambda belum terbukti |
+| ★2.0 | Keputusan Jalur A atau C | 🟡 | Aaron (draf), tim | Usulan Jalur C bersyarat. GET API BI dari Lambda terbukti. Menunggu hasil uji jadwal saat lab tutup (dipasang di akun Aaron 2 Des). [Usulan](keputusan-arsitektur.md) |
+| 2.1 | Lambda ingestion | 🟡 | Aaron | Logika ambil ulang sejak tanggal valid terakhir ada di `src/pipeline/harian.py`. GET dari Lambda terbukti 2 Des. Belum dibungkus Lambda |
 | 2.2 | Glue job validasi dan fitur | ⬜ | | |
 | 2.3 | Skrip training SageMaker | 🟡 | Aaron | Cadangan Docker §6.1 siap: `Dockerfile` alur harian, dibangun dan diuji di CI. SageMaker training job belum diuji. [Container](keputusan-arsitektur.md#container-alur-harian) |
 | 2.4 | Step Functions utuh | ⬜ | | Cabang `Catch` belum terbukti di repo |

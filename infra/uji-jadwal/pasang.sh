@@ -7,9 +7,11 @@
 # Pakai:  bash infra/uji-jadwal/pasang.sh
 set -euo pipefail
 
-PROFILE="learnerlab"
+PROFILE="${AWS_PROFILE:-learnerlab}"
 REGION="us-east-1"
-AKUN="132079191772"
+# Akun dibaca dari kredensial yang aktif, supaya skrip jalan di akun Learner Lab anggota mana pun.
+AKUN="$(aws sts get-caller-identity --profile "$PROFILE" --region "$REGION" \
+  --query Account --output text)"
 ROLE="arn:aws:iam::${AKUN}:role/LabRole"
 BUCKET="fx-forecastops-${AKUN}"
 FUNGSI="uji-jadwal"
@@ -17,6 +19,12 @@ JADWAL="uji-jadwal-tiap-jam"
 
 DIR="$(cd "$(dirname "${BASH_SOURCE[0]}")" && pwd)"
 ZIP="$(mktemp -d)/fungsi.zip"
+
+echo "==> Akun $AKUN, bucket $BUCKET"
+if ! aws s3api head-bucket --bucket "$BUCKET" --profile "$PROFILE" --region "$REGION" 2>/dev/null; then
+  echo "    bucket belum ada — membuat"
+  aws s3api create-bucket --bucket "$BUCKET" --profile "$PROFILE" --region "$REGION" >/dev/null
+fi
 
 echo "==> Membungkus kode"
 (cd "$DIR" && zip -q "$ZIP" handler.py)

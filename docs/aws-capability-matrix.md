@@ -219,7 +219,7 @@ lab tertutup, jadwal selamat lintas sesi.
 | 10 | Glue Python Shell job sepele | Menentukan tempat feature engineering | Menyusul |
 | 11 | Step Functions dengan cabang `Catch` | Bukti robustness proposal 6.1 | Menyusul |
 | 12 | SageMaker training job `ml.t3.medium` | Tempat training ARIMA & XGBoost | Menyusul |
-| 13 | Panggil API Bank Indonesia **dari Lambda** | Diminta eksplisit proposal 3.1 | Menyusul |
+| 13 | Panggil API Bank Indonesia **dari Lambda** | Diminta eksplisit proposal 3.1 | ✅ **Terbukti** 2 Des 2026, lihat §12 |
 
 ---
 
@@ -231,5 +231,38 @@ tiap jam sepanjang proyek tanpa guna:
 ```bash
 aws scheduler delete-schedule --name uji-jadwal-tiap-jam --profile learnerlab --region us-east-1
 aws lambda delete-function --function-name uji-jadwal --profile learnerlab --region us-east-1
-aws s3 rm s3://fx-forecastops-132079191772/_uji-jadwal/ --recursive --profile learnerlab --region us-east-1
+aws s3 rm s3://fx-forecastops-<ACCOUNT_ID>/_uji-jadwal/ --recursive --profile learnerlab --region us-east-1
 ```
+
+---
+
+## 12. Uji ulang di akun Learner Lab Aaron — 2 Desember 2026
+
+Bukti §8–§9 ada di akun Timothy (`132079191772`). Akun Aaron (`489202716529`) adalah akun terpisah, jadi uji yang menentukan 2.0 diulang di sana. Skrip [`infra/uji-jadwal/pasang.sh`](../infra/uji-jadwal/pasang.sh) dan [`infra/uji-api-bi/jalankan.sh`](../infra/uji-api-bi/jalankan.sh) membaca ID akun dari kredensial aktif, jadi bisa dipakai di akun anggota mana pun.
+
+| # | Uji | Hasil | Bukti |
+|---|---|---|---|
+| 1 | Identitas dan `LabRole` | ✅ | `arn:aws:iam::489202716529:role/LabRole` |
+| 2 | SageMaker training job pernah jalan di akun ini | ✅ | Dua job `sagemaker-xgboost-2026-10-28-*` dari tugas lain, bukan dari proyek ini |
+| 3 | Bucket proyek | ✅ | `fx-forecastops-489202716529` |
+| 4 | Lambda `uji-jadwal` → S3, invoke manual | ✅ | Object `_uji-jadwal/20261202T142928Z.json`, `"sumber": "manual-aaron"` |
+| 5 | **GET API BI dari Lambda** | ✅ **Terbukti** | 14.29 UTC: status 200, `text/xml`, 3.296 byte, 4 baris untuk 17–21 Nov, sama dengan uji browser. User-Agent nama proyek apa adanya. Lambda langsung dihapus |
+
+Resource yang sudah ada sebelumnya dan **tidak boleh disentuh**: bucket `a2i-240137`, lima Lambda bawaan lab (`RedshiftOverwatch`, `MainMonitoringFunction`, `ModLabRole`, `RoleCreationFunction`, `RedshiftEventSubscription`), dan dua training job SageMaker 28 Oktober.
+
+### Uji lintas sesi — SEDANG BERJALAN
+
+| Komponen | Nilai |
+|---|---|
+| Schedule | `uji-jadwal-tiap-jam`, `rate(1 hour)`, dibuat 2 Des 2026 14.29 UTC (21.29 WIB) |
+| Tembakan otomatis pertama | Sekitar 15.29 UTC (22.29 WIB) |
+| Sesi lab berakhir | Sekitar 18.18 UTC (01.18 WIB, 3 Des), saat timer 4 jam habis |
+| Bukti | `s3://fx-forecastops-489202716529/_uji-jadwal/` |
+
+Cara membaca setelah Start Lab berikutnya:
+
+```bash
+aws s3 ls s3://fx-forecastops-489202716529/_uji-jadwal/ --profile learnerlab --region us-east-1
+```
+
+Object `sumber: eventbridge-scheduler` bertimestamp sesudah sesi berakhir berarti jadwal selamat lintas sesi (Jalur A). Deretan yang berhenti tepat saat sesi berakhir berarti Jalur C. Setelah terbaca, hapus schedule dan Lambda dengan perintah §11.

@@ -19,8 +19,8 @@ Definisi Jalur B di atas adalah tafsiran dokumen ini. Matriks AWS dan `besok.md`
 | Pertanyaan | Bukti | Kekuatan |
 |---|---|---|
 | Scheduler memanggil Lambda saat lab aktif | Object `20261125T121017Z.json` berisi `"sumber": "eventbridge-scheduler"`. [Matriks §8](aws-capability-matrix.md#8-hasil-uji-langsung) | Terbukti |
-| Scheduler tetap memanggil Lambda saat lab tutup | Komentar di [`infra/uji-jadwal/handler.py`](../infra/uji-jadwal/handler.py) (commit 27 Nov): jawabannya tidak, karena policy `voc-cancel-cred`. Matriks §9 masih berstatus "sedang berjalan" | **Klaim, belum ada bukti tercatat** |
-| Klien otomatis boleh GET API BI | 2 Des 2026 dari laptop, `curl` dengan User-Agent nama proyek apa adanya: status 200, `text/xml`, 7 baris 24 Nov–2 Des, identik dengan snapshot demo. Di hari yang sama dari **runner GitHub Actions**, di dalam container alur harian: 8 baris 23 Nov–2 Des, lolos validasi, 1 percobaan. [Run CI](https://github.com/timothyteguh1/AAI/actions/runs/46896766821) | Terbukti dari laptop dan dari IP pusat data GitHub. Dari Lambda belum |
+| Scheduler tetap memanggil Lambda saat lab tutup | Komentar di [`infra/uji-jadwal/handler.py`](../infra/uji-jadwal/handler.py) (commit 27 Nov): jawabannya tidak, karena policy `voc-cancel-cred`. Uji ulang dipasang di akun Aaron 2 Des 21.29 WIB, dibaca setelah sesi lab berikutnya. [Matriks §12](aws-capability-matrix.md#12-uji-ulang-di-akun-learner-lab-aaron--2-desember-2026) | **Klaim, uji ulang sedang berjalan** |
+| Klien otomatis boleh GET API BI | 2 Des 2026 dari laptop, `curl` dengan User-Agent nama proyek apa adanya: status 200, `text/xml`, 7 baris 24 Nov–2 Des, identik dengan snapshot demo. Di hari yang sama dari **runner GitHub Actions**, di dalam container alur harian: 8 baris 23 Nov–2 Des, lolos validasi, 1 percobaan. [Run CI](https://github.com/timothyteguh1/AAI/actions/runs/46896766821) | Terbukti dari laptop, dari IP pusat data GitHub, dan **dari Lambda** (akun Aaron, 2 Des 14.29 UTC: status 200, 4 baris 17–21 Nov). [Matriks §12](aws-capability-matrix.md#12-uji-ulang-di-akun-learner-lab-aaron--2-desember-2026) |
 | Glue Python Shell cocok dengan kode proyek | Dokumentasi AWS: Python 3.9, pandas 1.4.2 di profil analytics. Proyek memakai Python 3.11 dan pandas ≥2.2. [Kajian kelayakan](proposal-feasibility.md) | Dari dokumen, belum diuji di lab |
 | Step Functions dengan `Catch`, SageMaker training job | Belum diuji. [Matriks §10](aws-capability-matrix.md#10-yang-masih-harus-diuji) | Belum ada |
 
@@ -28,12 +28,12 @@ Definisi Jalur B di atas adalah tafsiran dokumen ini. Matriks AWS dan `besok.md`
 
 Timothy, atau siapa pun yang memegang sesi lab, menempelkan hasil berikut ke matriks §9 dan §10:
 
-1. **Daftar object `_uji-jadwal/` beserta jam tutup dan buka lab.** Satu object per jam selama lab tutup berarti Jalur A. Celah tepat di jam tutup berarti Jalur C. Kalau mungkin, sertakan metrik `InvocationAttemptCount` atau `TargetErrorCount` dari Scheduler di jam yang sama.
+1. **Daftar object `_uji-jadwal/` beserta jam tutup dan buka lab.** Sedang berjalan di akun Aaron. Satu object per jam selama lab tutup berarti Jalur A. Celah tepat di jam tutup berarti Jalur C. Kalau mungkin, sertakan metrik `InvocationAttemptCount` atau `TargetErrorCount` dari Scheduler di jam yang sama.
    ```bash
    aws s3 ls s3://fx-forecastops-132079191772/_uji-jadwal/ --profile learnerlab --region us-east-1
    ```
-2. **Apakah resource uji jadwal sudah dihapus.** Kalau belum, hapus sekarang dengan perintah di [matriks §11](aws-capability-matrix.md#11-pembersihan-setelah-selesai). Jadwal tiap jam yang tertinggal memakan budget lab $50.
-3. **Hasil GET API BI dari Lambda.** Pakai [`infra/uji-api-bi/handler.py`](../infra/uji-api-bi/handler.py) apa adanya. Catat status, tipe konten, dan jumlah baris. Kalau WAF menolak, jangan diakali dengan cookie, `Referer`, atau identitas browser.
+2. **Apakah resource uji jadwal sudah dihapus.** Untuk akun Timothy masih perlu dicek. Di akun Aaron dihapus setelah hasilnya terbaca. Kalau belum, hapus sekarang dengan perintah di [matriks §11](aws-capability-matrix.md#11-pembersihan-setelah-selesai). Jadwal tiap jam yang tertinggal memakan budget lab $50.
+3. ✅ **Hasil GET API BI dari Lambda.** Selesai 2 Des di akun Aaron: berhasil. Pakai [`infra/uji-api-bi/handler.py`](../infra/uji-api-bi/handler.py) apa adanya. Catat status, tipe konten, dan jumlah baris. Kalau WAF menolak, jangan diakali dengan cookie, `Referer`, atau identitas browser.
 4. **Satu Glue Python Shell job sepele**, baca S3 lalu tulis Parquet. Kalau ditolak atau paketnya tidak cocok, feature engineering pindah ke Lambda.
 
 ## Kalau Jalur C dipilih
