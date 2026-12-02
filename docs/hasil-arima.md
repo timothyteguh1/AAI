@@ -56,7 +56,7 @@ Selisih AIC antarkandidat kecil, sekitar 3 poin. BIC lebih memilih model sederha
 
 ARIMA(2,1,1) + drift gagal karena satu estimasi ulang. Sejak sekitar 20 Juni 2024, prediksinya meleset sekitar Rp600 di bawah kurs selama satu jendela refit. Aturan MAE menyingkirkannya.
 
-Akurasi arah random walk hanya 0,6% karena random walk selalu menebak "tetap", dan kurs tidak berubah hanya pada 3 dari 475 hari. Akurasi arah ARIMA sekitar 51% hampir setara tebakan acak naik atau turun. Angka ini perlu dibaca berdampingan dengan MAE dan RMSE.
+Akurasi arah random walk hanya 0,6% karena random walk selalu menebak "tetap", dan kurs tidak berubah hanya pada 3 dari 475 hari. Akurasi arah di tabel ini dihitung dengan perbandingan persis. Pada 235 dari 475 langkah, prediksi ARIMA hanya bergeser kurang dari Rp0,01 dari kurs terakhir, sehingga angka 50,9% sebagian besar berasal dari pergeseran yang tidak berarti. Sejak langkah 1.7, prediksi yang bergeser kurang dari Rp0,5 dihitung "tetap" karena JISDOR terbit dalam rupiah bulat. Dengan aturan itu akurasi arah ARIMA(2,1,1) menjadi 25,7%. [Perbandingan resmi](hasil-perbandingan.md)
 
 ## Residu ARIMA(2,1,1) di periode latih
 

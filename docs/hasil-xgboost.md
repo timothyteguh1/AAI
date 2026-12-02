@@ -18,7 +18,7 @@ Model memprediksi log return observasi berikutnya, lalu hasilnya dikalikan ke ku
 
 ## Validasi walk-forward 2024–2025
 
-475 tanggal target, nol langkah gagal untuk semua kandidat. Enam terbaik dari 16 kandidat:
+475 tanggal target, nol langkah gagal untuk semua kandidat. Enam terbaik dari 16 kandidat. Akurasi arah di tabel ini memakai perbandingan persis; angka resmi dengan toleransi Rp0,5 ada di [perbandingan resmi](hasil-perbandingan.md).
 
 | Fitur | Kedalaman | Pohon | Learning rate | MAE (Rp) | RMSE (Rp) | Akurasi arah |
 |---|---:|---:|---:|---:|---:|---:|
@@ -33,19 +33,19 @@ Kandidat terburuk (demo, kedalaman 3, 300 pohon, learning rate 0,1) mencapai MAE
 
 ## Perbandingan sementara
 
-Ketiga model diukur pada 475 tanggal yang sama dengan irama latih ulang yang sama. Perbandingan resmi dengan metadata run ada di langkah 1.7.
+Ketiga model diukur pada 475 tanggal yang sama. Akurasi arah memakai toleransi Rp0,5 dari langkah 1.7. [Perbandingan resmi](hasil-perbandingan.md)
 
 | Model | MAE (Rp) | RMSE (Rp) | Akurasi arah |
 |---|---:|---:|---:|
 | Random walk | **42,28** | 57,06 | 0,6% |
-| ARIMA(2,1,1) | 42,33 | **57,06** | 50,9% |
-| XGBoost lengkap d2 n100 lr0,03 | 42,53 | 57,17 | 52,8% |
+| ARIMA(2,1,1) | 42,33 | **57,06** | 25,7% |
+| XGBoost lengkap d2 n100 lr0,03 | 42,53 | 57,17 | 51,4% |
 
 ## Temuan
 
 - **Semakin sederhana modelnya, semakin baik hasilnya.** MAE naik terus seiring pohon bertambah, learning rate naik, dan kedalaman bertambah. Kandidat terpilih berada di ujung grid yang paling sederhana. Model paling sederhana yang mungkin, yaitu meramal retur nol, adalah random walk itu sendiri. Ini tanda bahwa fitur historis hampir tidak membawa informasi tentang retur hari berikutnya. Grid tidak diperluas sesudah angka terlihat, karena perluasan seperti itu termasuk memilih dengan data validasi.
 - **Fitur tambahan 1.4 tidak membawa perbedaan berarti.** Set lengkap unggul Rp0,02 di MAE, tetapi kalah Rp0,06 di RMSE dibanding set demo.
-- **Akurasi arah 52,8% tidak lebih baik dari tebakan sederhana.** Pada data validasi, kurs naik di 251 dari 475 hari, turun di 221 hari, dan tetap di 3 hari. Selalu menebak "naik" juga mendapat 52,8%, sama persis dengan kandidat terpilih.
+- **Akurasi arah 51,4% lebih rendah dari tebakan sederhana.** Pada data validasi, kurs naik di 251 dari 475 hari, turun di 221 hari, dan tetap di 3 hari. Selalu menebak "naik" mendapat 52,8%.
 - XGBoost demo di `laporan-progres-1.md` dilatih sekali sampai 2023 dan mendapat MAE 42,55. Versi walk-forward hampir sama, sehingga latih ulang tidak banyak mengubah hasil.
 
 ## Catatan untuk laporan

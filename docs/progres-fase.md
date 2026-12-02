@@ -11,12 +11,12 @@ Status: ✅ selesai · 🟡 sebagian · ⬜ belum. Langkah bertanda ★ ditambah
 | Fase | Selesai | Sebagian | Belum | Total |
 |---|---:|---:|---:|---:|
 | Tahap 0 Validasi environment | 5 | 0 | 0 | 5 |
-| Fase 1 Fondasi dan model | 6 | 2 | 1 | 9 |
+| Fase 1 Fondasi dan model | 7 | 1 | 1 | 9 |
 | Fase 2 Pipeline AWS | 0 | 1 | 7 | 8 |
 | Fase 3 Registry dan dashboard | 1 | 2 | 4 | 7 |
 | Fase 4 Robustness, monitoring, dokumentasi | 0 | 3 | 3 | 6 |
 | Fase 5 Demo dan perbaikan akhir | 0 | 0 | 4 | 4 |
-| **Total** | **12** | **8** | **19** | **39** |
+| **Total** | **13** | **7** | **19** | **39** |
 
 ## Tahap 0 Validasi environment · selesai
 
@@ -40,7 +40,7 @@ Catatan: hasil uji jadwal saat lab tertutup ([matriks §9](aws-capability-matrix
 | 1.4 | Feature engineering | ✅ | Vincent, Aaron | `src/features/jisdor.py`: 5 fitur demo + momentum_20, jarak_rata_rata_20, volatilitas_20, hari_target. Dipakai XGBoost di 1.6 |
 | 1.5 | ARIMA | ✅ | Aaron | ARIMA(2,1,1) pada log kurs, refit tiap 20 hari. Validasi MAE 42,33 vs random walk 42,28. [Hasil](hasil-arima.md) |
 | 1.6 | XGBoost | ✅ | Vincent, Aaron | Walk-forward, 16 kandidat. Terpilih 9 fitur, depth 2, 100 pohon, lr 0,03. Validasi MAE 42,53. [Hasil](hasil-xgboost.md) |
-| 1.7 | Perbandingan dan reproducibility | 🟡 | Vincent | ARIMA, simpan parameter, versi data, commit id. Directional accuracy sudah ada di `hitung_metrik` (1.2) |
+| 1.7 | Perbandingan dan reproducibility | ✅ | Vincent, Aaron | `src/evaluation/bandingkan.py`. Run menyimpan parameter, hash data, commit, versi pustaka. Tidak ada model yang mengalahkan random walk. [Hasil](hasil-perbandingan.md) |
 | 1.8 | Bukti trigger otomatis | 🟡 | Timothy | Satu alur otomatis utuh |
 | ★1.9 | Evaluasi akhir data uji Jan–Sep 2026 | ⬜ | | Setelah konfigurasi dikunci (proposal §5). Okt–Nov tetap cadangan, keputusan tim 26 Nov (`periode.py`) |
 
