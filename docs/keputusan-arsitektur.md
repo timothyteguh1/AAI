@@ -124,6 +124,23 @@ Kandidat pertama, saat belum ada model aktif, cukup lolos aturan 1 dan 4. Kandid
 
 Periode validasi tetap 2024–2025, jadi MAE validasi tidak berubah dari hari ke hari selama kode sama. Aturan 3 terutama menangkap perubahan kode atau revisi data yang memperburuk model.
 
+## Halaman operasional
+
+[`dashboard/pages/operasional.py`](../dashboard/pages/operasional.py) memenuhi halaman operasional proposal §7. Halaman ini muncul sebagai menu kedua di sidebar dashboard, tanpa mengubah `dashboard/app.py`. Isinya:
+
+- Run terakhir dan statusnya. Run yang gagal ditampilkan sebagai peringatan merah lengkap dengan tahap dan pesannya, kandidat yang ditolak sebagai peringatan kuning.
+- Tanggal data terakhir dan kapan observasi baru terakhir masuk.
+- Model aktif: tanggal data latihnya, run, dan waktu promosi.
+- Hasil evaluasi model aktif: MAE, RMSE, MAPE, akurasi arah, jumlah tanggal dinilai, dan langkah gagal.
+- Riwayat training: setiap kandidat dengan keputusan promosi, alasan penolakan, dan MAE per model.
+- Riwayat 30 run terakhir: status, tahap, observasi baru, percobaan ambil, durasi, dan pesan galat.
+
+Data dibaca oleh [`src/pipeline/operasional.py`](../src/pipeline/operasional.py) dari `artifacts/status/`, `artifacts/registry/`, dan `artifacts/runs/`. Lokasinya bisa diganti dengan `JISDOR_ARTEFAK`. Berkas catatan yang rusak dilewati dan jumlahnya ditampilkan. Tampilan sudah diperiksa dengan catatan run nyata 2 Desember di desktop dan mobile.
+
+```bash
+JISDOR_HASIL=artifacts/jisdor-harian.json uv run streamlit run dashboard/app.py
+```
+
 ## Keputusan yang sudah diambil
 
 **Model prediksi harian dilatih dengan semua data, termasuk periode uji Januari–September 2026.** Diputuskan Aaron, 2 Desember 2026. Perlu dikabarkan ke Timothy dan Vincent.

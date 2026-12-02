@@ -36,6 +36,7 @@ FROM dasar AS uji
 
 RUN uv sync --locked --no-install-project
 COPY tests ./tests
+COPY dashboard ./dashboard
 # Tidak ada git di image; commit diberikan lewat variabel lingkungan seperti di Lambda.
 RUN KODE_COMMIT=uji-container python -m pytest -q
 
