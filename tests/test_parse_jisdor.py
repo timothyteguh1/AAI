@@ -33,7 +33,8 @@ BATAS = pd.Timestamp("2026-11-25")
 
 
 def test_parse_mengurutkan_menaik():
-    df = parse_jisdor_xml(bungkus(baris(SELASA, "18204.00") + baris(SENIN, "18223.00")))
+    xml = bungkus(baris(SELASA, "18204.00") + baris(SENIN, "18223.00"))
+    df = parse_jisdor_xml(xml.encode("utf-8"))
 
     assert list(df["tanggal"].dt.strftime("%Y-%m-%d")) == [SENIN, SELASA]
 
@@ -44,11 +45,20 @@ def test_spasi_di_belakang_mata_uang_dibuang():
     assert df["mata_uang"].iloc[0] == "USD"
 
 
-def test_rentang_kosong_bukan_error():
-    df = parse_jisdor_xml(bungkus(""))
+@pytest.mark.parametrize(
+    "xml", [bungkus(""), bungkus("").replace('<NewDataSet xmlns=""></NewDataSet>', "")]
+)
+def test_rentang_kosong_bukan_error(xml):
+    df = parse_jisdor_xml(xml)
 
     assert df.empty
     assert list(df.columns) == ["tanggal", "kurs"]
+
+
+@pytest.mark.parametrize("xml", ["<html>Request rejected</html>", "<DataSet />", "<DataSet>"])
+def test_respons_keliru_ditolak(xml):
+    with pytest.raises(DataTidakValid):
+        parse_jisdor_xml(xml)
 
 
 def test_validasi_meloloskan_data_wajar():
@@ -66,9 +76,12 @@ def test_validasi_meloloskan_data_wajar():
     ("nama", "isi", "pesan"),
     [
         ("mata uang salah", baris(SENIN, "18223.00", mata_uang="EUR "), "mata uang"),
+        ("mata uang kosong", baris(SENIN, "18223.00", mata_uang=""), "mata uang"),
         ("beli beda dari jual", baris(SENIN, "18223.00", jual="18999.00"), "beli != jual"),
         ("kurs nol", baris(SENIN, "0.00"), "tidak positif"),
         ("kurs negatif", baris(SENIN, "-18223.00"), "tidak positif"),
+        ("kurs tak hingga", baris(SENIN, "Infinity"), "tak hingga"),
+        ("tanggal invalid", baris("", "18223.00"), "tanpa tanggal"),
         ("tanggal ganda", baris(SENIN, "18223.00") + baris(SENIN, "18224.00"), "duplikat"),
         ("akhir pekan", baris(SABTU, "18223.00"), "akhir pekan"),
         ("belum waktunya terbit", baris("2026-12-01", "18223.00"), "setelah"),

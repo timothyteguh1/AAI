@@ -13,7 +13,7 @@ data/
 *.parquet
 *.csv
 !tests/fixtures/*.csv
-models/
+/models/
 artifacts/
 mlruns/
 

@@ -12,6 +12,8 @@ Proyek mata kuliah **TF4580 Applied Artificial Intelligence**.
 
 Proposal lengkap: [`docs/TUGAS AKHIR-AAI.pdf`](docs/TUGAS%20AKHIR-AAI.pdf)
 
+[Kajian kelayakan dan alternatif implementasi](docs/proposal-feasibility.md)
+
 ---
 
 ## Ringkasan
@@ -36,7 +38,7 @@ Sistem ini **tidak** memberikan rekomendasi transaksi.
 
 | Kebutuhan | Versi | Catatan |
 |---|---|---|
-| Python | **3.11** | Dipilih agar cocok dengan runtime AWS Lambda & Glue Python Shell |
+| Python | **3.11** | Runtime proyek dan AWS Lambda. Glue Python Shell memakai Python 3.9. |
 | Git | mana saja | |
 | AWS CLI | v2 | Hanya untuk yang mengerjakan bagian AWS |
 
@@ -104,6 +106,56 @@ Laporan environment yang sudah terverifikasi ada di [`docs/env-report.txt`](docs
 
 ---
 
+## Demo lokal
+
+Jika hasil demo sudah ada, jalankan `uv run streamlit run dashboard/app.py` dari folder repo.
+Untuk membuat ulang prediksi, siapkan snapshot JISDOR dengan kolom `tanggal` dan `kurs` di
+`data/curated/jisdor.parquet`. Langkah konversi XML resmi ada di [profil data](docs/data-profile.md#cara-menghasilkan-ulang).
+
+```bash
+uv run python -m src.models.jisdor
+uv run streamlit run dashboard/app.py
+```
+
+Skrip menyimpan riwayat prediksi dan metrik ke `artifacts/jisdor-demo.json`. XGBoost dilatih
+sekali pada data hingga 2023. Kedua model memprediksi satu observasi ke depan pada validasi
+2024–2025 dengan kurs aktual sebelumnya. MAE dan RMSE dihitung pada tanggal yang sama.
+Periode uji 2026 tidak dipakai untuk menghitung skor demo.
+
+Jika menggunakan snapshot salinan, beri label sumber saat menjalankan model:
+
+```bash
+uv run python -m src.models.jisdor --data data/curated/jisdor-demo.parquet \
+  --sumber 'Bank Indonesia (salinan reksadana-id)'
+```
+
+Salinan demo meliputi 20 Mei 2013 hingga 1 Desember 2026. Untuk membuat ulang Parquet-nya,
+unduh CSV berikut sebagai `usd-idr.csv` di folder repo. [CSV sumber demo](https://github.com/risan/reksadana-id/blob/bd3c3bda09474512254ab6e7289cc120b73a19b0/data/macro/usd-idr.csv)
+
+```bash
+mkdir -p data/curated
+uv run python -c "import pandas as pd; pd.read_csv('usd-idr.csv', parse_dates=['date']).rename(columns={'date': 'tanggal', 'idr_per_usd': 'kurs'}).to_parquet('data/curated/jisdor-demo.parquet', index=False)"
+```
+
+### Input dan output untuk integrasi AWS nanti
+
+Job batch bisa membaca Parquet dari path yang diberikan lewat `--data` dan menulis JSON ke
+`--output`. Dashboard membaca JSON lokal dari `JISDOR_HASIL`. Contoh menguji kedua langkah secara
+lokal dengan nama file terpisah:
+
+```bash
+uv run python -m src.models.jisdor --data data/curated/jisdor-demo.parquet \
+  --output /tmp/hasil-jisdor.json --sumber 'Bank Indonesia (salinan reksadana-id)'
+JISDOR_HASIL=/tmp/hasil-jisdor.json uv run streamlit run dashboard/app.py
+```
+
+Saat integrasi, job AWS bisa mengunduh input dari S3 dan menerbitkan JSON setelah batch berhasil.
+Dashboard kemudian membaca salinan JSON tersebut. Batch saat ini memakai periode latih tetap
+hingga 2023 untuk demo validasi. Kebijakan retraining dengan data baru dan evaluasi akhir perlu
+ditetapkan sebelum penjadwalan otomatis.
+
+---
+
 ## Kredensial AWS — PENTING
 
 Kredensial AWS Academy Learner Lab **tidak boleh masuk ke repo ini**. Token-nya berganti setiap
@@ -145,7 +197,7 @@ data/              tidak di-commit (lihat .gitignore)
 
 ## Status
 
-Tahap 0 — validasi environment & kelayakan teknis.
+Demo lokal random walk dan XGBoost tersedia di Streamlit. Audit kelayakan AWS masih tahap awal.
 
 | Langkah | Status |
 |---|---|

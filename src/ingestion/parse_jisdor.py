@@ -1,7 +1,8 @@
 from __future__ import annotations
 
-import io
+from xml.etree import ElementTree
 
+import numpy as np
 import pandas as pd
 
 # Response memakai akhiran "_subkursasing" walaupun ini JISDOR — BI memakai ulang
@@ -10,6 +11,7 @@ KOLOM_TANGGAL = "tgl_subkursasing"
 KOLOM_BELI = "beli_subkursasing"
 KOLOM_JUAL = "jual_subkursasing"
 KOLOM_MATA_UANG = "mts_subkursasing"
+DIFFGRAM = "{urn:schemas-microsoft-com:xml-diffgram-v1}diffgram"
 
 ZONA = "Asia/Jakarta"
 MATA_UANG_DIHARAPKAN = "USD"
@@ -21,18 +23,24 @@ class DataTidakValid(ValueError):
 
 
 def parse_jisdor_xml(xml: str | bytes) -> pd.DataFrame:
-    # pd.read_xml menolak bytes mentah, padahal itu yang dikembalikan klien HTTP.
-    sumber = io.BytesIO(xml) if isinstance(xml, bytes) else io.StringIO(xml)
-
     try:
-        mentah = pd.read_xml(sumber, xpath=".//Table")
-    except ValueError:
-        # xpath tidak menemukan node: rentang kosong, bukan kegagalan.
+        root = ElementTree.fromstring(xml)
+    except ElementTree.ParseError as error:
+        raise DataTidakValid("Respons BI bukan XML yang valid.") from error
+
+    diffgram = root.find(DIFFGRAM)
+    if root.tag.rsplit("}", 1)[-1] != "DataSet" or diffgram is None:
+        raise DataTidakValid("Respons BI tidak memiliki struktur DataSet JISDOR.")
+    if len(diffgram) == 0:
         return _bingkai_kosong()
 
-    if mentah.empty:
+    data = diffgram.find("NewDataSet")
+    if data is None or any(baris.tag != "Table" for baris in data):
+        raise DataTidakValid("Struktur tabel JISDOR tidak dikenal.")
+    if len(data) == 0:
         return _bingkai_kosong()
 
+    mentah = pd.DataFrame({kolom.tag: kolom.text for kolom in baris} for baris in data)
     kurang = {KOLOM_TANGGAL, KOLOM_BELI, KOLOM_JUAL, KOLOM_MATA_UANG} - set(mentah.columns)
     if kurang:
         raise DataTidakValid(f"Kolom yang diharapkan tidak ada: {sorted(kurang)}")
@@ -40,7 +48,7 @@ def parse_jisdor_xml(xml: str | bytes) -> pd.DataFrame:
     df = pd.DataFrame(
         {
             "tanggal": (
-                pd.to_datetime(mentah[KOLOM_TANGGAL], utc=True)
+                pd.to_datetime(mentah[KOLOM_TANGGAL], format="ISO8601", utc=True, errors="coerce")
                 .dt.tz_convert(ZONA)
                 .dt.normalize()
                 .dt.tz_localize(None)
@@ -63,7 +71,8 @@ def validasi(df: pd.DataFrame, batas_atas: pd.Timestamp | None = None) -> pd.Dat
     batas_atas = batas_atas or pd.Timestamp.now(tz=ZONA).normalize().tz_localize(None)
     masalah: list[str] = []
 
-    salah_mata_uang = df.loc[df["mata_uang"] != MATA_UANG_DIHARAPKAN, "mata_uang"].unique()
+    bukan_usd = df["mata_uang"].ne(MATA_UANG_DIHARAPKAN).fillna(True)
+    salah_mata_uang = df.loc[bukan_usd, "mata_uang"].unique()
     if len(salah_mata_uang):
         masalah.append(f"mata uang bukan {MATA_UANG_DIHARAPKAN}: {list(salah_mata_uang)}")
 
@@ -72,8 +81,13 @@ def validasi(df: pd.DataFrame, batas_atas: pd.Timestamp | None = None) -> pd.Dat
     if beda := int((df["kurs"] != df["kurs_jual"]).sum()):
         masalah.append(f"{beda} baris dengan beli != jual")
 
-    if buruk := int(df["kurs"].isna().sum() + (df["kurs"] <= 0).sum()):
-        masalah.append(f"{buruk} baris dengan kurs kosong atau tidak positif")
+    kurs = df[["kurs", "kurs_jual"]]
+    kurs_valid = (np.isfinite(kurs) & kurs.gt(0)).fillna(False)
+    if buruk := int((~kurs_valid.all(axis=1)).sum()):
+        masalah.append(f"{buruk} baris dengan kurs kosong, tak hingga, atau tidak positif")
+
+    if tanpa_tanggal := int(df["tanggal"].isna().sum()):
+        masalah.append(f"{tanpa_tanggal} baris tanpa tanggal yang valid")
 
     if dup := int(df["tanggal"].duplicated().sum()):
         masalah.append(f"{dup} tanggal duplikat")
