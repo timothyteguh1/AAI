@@ -11,12 +11,12 @@ Status: ✅ selesai · 🟡 sebagian · ⬜ belum. Langkah bertanda ★ ditambah
 | Fase | Selesai | Sebagian | Belum | Total |
 |---|---:|---:|---:|---:|
 | Tahap 0 Validasi environment | 5 | 0 | 0 | 5 |
-| Fase 1 Fondasi dan model | 2 | 5 | 2 | 9 |
+| Fase 1 Fondasi dan model | 3 | 4 | 2 | 9 |
 | Fase 2 Pipeline AWS | 0 | 1 | 7 | 8 |
 | Fase 3 Registry dan dashboard | 1 | 2 | 4 | 7 |
 | Fase 4 Robustness, monitoring, dokumentasi | 0 | 3 | 3 | 6 |
 | Fase 5 Demo dan perbaikan akhir | 0 | 0 | 4 | 4 |
-| **Total** | **8** | **11** | **20** | **39** |
+| **Total** | **9** | **10** | **20** | **39** |
 
 ## Tahap 0 Validasi environment · selesai
 
@@ -35,7 +35,7 @@ Catatan: hasil uji jadwal saat lab tertutup ([matriks §9](aws-capability-matrix
 | # | Langkah | Status | Oleh | Yang kurang |
 |---|---|---|---|---|
 | 1.1 | Kontrak data dan kunci data uji | ✅ | Timothy | |
-| 1.2 | Kerangka walk-forward | 🟡 | Aaron | Kode dan 14 tes selesai (`src/evaluation/walk_forward.py`). Tinggal cek random walk di data nyata: harus 475 tanggal, MAE 42,28 |
+| 1.2 | Kerangka walk-forward | ✅ | Aaron | `src/evaluation/walk_forward.py`. Random walk di snapshot demo identik dengan `jisdor.py`: 475 tanggal, MAE 42,28, RMSE 57,06, akurasi arah 0,6% |
 | 1.3 | Baseline random walk | ✅ | Vincent | |
 | 1.4 | Feature engineering | 🟡 | Vincent | Momentum dan hari dalam minggu (proposal §3.2) |
 | 1.5 | ARIMA | ⬜ | | Orde dari validasi, cek residual (proposal §4.2) |
