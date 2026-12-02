@@ -12,11 +12,11 @@ Status: ✅ selesai · 🟡 sebagian · ⬜ belum. Langkah bertanda ★ ditambah
 |---|---:|---:|---:|---:|
 | Tahap 0 Validasi environment | 5 | 0 | 0 | 5 |
 | Fase 1 Fondasi dan model | 7 | 1 | 1 | 9 |
-| Fase 2 Pipeline AWS | 0 | 3 | 5 | 8 |
+| Fase 2 Pipeline AWS | 0 | 4 | 4 | 8 |
 | Fase 3 Registry dan dashboard | 2 | 3 | 2 | 7 |
 | Fase 4 Robustness, monitoring, dokumentasi | 0 | 4 | 2 | 6 |
 | Fase 5 Demo dan perbaikan akhir | 0 | 0 | 4 | 4 |
-| **Total** | **14** | **11** | **14** | **39** |
+| **Total** | **14** | **12** | **13** | **39** |
 
 ## Tahap 0 Validasi environment · selesai
 
@@ -28,7 +28,7 @@ Status: ✅ selesai · 🟡 sebagian · ⬜ belum. Langkah bertanda ★ ditambah
 | 0.D | Snapshot dan profil data | ✅ | Tim · [profil data](data-profile.md) |
 | 0.E | Repo dan CI | ✅ | Tim |
 
-Catatan: hasil uji jadwal saat lab tertutup ([matriks §9](aws-capability-matrix.md#9-uji-ketahanan-lintas-sesi--sedang-berjalan)) dan GET API BI dari Lambda belum tercatat di repo. Keduanya dibawa ke 2.0 dan 2.1. GET API BI dengan User-Agent nama proyek berhasil dari laptop pada 2 Des 2026; dari Lambda belum.
+Catatan: hasil uji jadwal saat lab tertutup ([matriks §9](aws-capability-matrix.md#9-uji-ketahanan-lintas-sesi--sedang-berjalan)) dan GET API BI dari Lambda belum tercatat di repo. Keduanya dibawa ke 2.0 dan 2.1. GET API BI dengan User-Agent nama proyek berhasil dari laptop dan dari runner GitHub Actions pada 2 Des 2026; dari Lambda belum.
 
 ## Fase 1 Fondasi dan model
 
@@ -51,7 +51,7 @@ Catatan: hasil uji jadwal saat lab tertutup ([matriks §9](aws-capability-matrix
 | ★2.0 | Keputusan Jalur A atau C | 🟡 | Aaron (draf), tim | Usulan Jalur C bersyarat. Menunggu bukti jadwal saat lab tutup dan GET API BI dari Lambda, lalu persetujuan tim. [Usulan](keputusan-arsitektur.md) |
 | 2.1 | Lambda ingestion | 🟡 | Aaron | Logika ambil ulang sejak tanggal valid terakhir ada di `src/pipeline/harian.py`. Belum dibungkus Lambda, dan GET dari Lambda belum terbukti |
 | 2.2 | Glue job validasi dan fitur | ⬜ | | |
-| 2.3 | Skrip training SageMaker | ⬜ | | |
+| 2.3 | Skrip training SageMaker | 🟡 | Aaron | Cadangan Docker §6.1 siap: `Dockerfile` alur harian, dibangun dan diuji di CI. SageMaker training job belum diuji. [Container](keputusan-arsitektur.md#container-alur-harian) |
 | 2.4 | Step Functions utuh | ⬜ | | Cabang `Catch` belum terbukti di repo |
 | 2.5 | EventBridge Scheduler | ⬜ | | |
 | 2.6 | Katalog Athena | ⬜ | | |

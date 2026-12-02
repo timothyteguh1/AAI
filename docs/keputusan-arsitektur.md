@@ -20,7 +20,7 @@ Definisi Jalur B di atas adalah tafsiran dokumen ini. Matriks AWS dan `besok.md`
 |---|---|---|
 | Scheduler memanggil Lambda saat lab aktif | Object `20261125T121017Z.json` berisi `"sumber": "eventbridge-scheduler"`. [Matriks §8](aws-capability-matrix.md#8-hasil-uji-langsung) | Terbukti |
 | Scheduler tetap memanggil Lambda saat lab tutup | Komentar di [`infra/uji-jadwal/handler.py`](../infra/uji-jadwal/handler.py) (commit 27 Nov): jawabannya tidak, karena policy `voc-cancel-cred`. Matriks §9 masih berstatus "sedang berjalan" | **Klaim, belum ada bukti tercatat** |
-| Klien otomatis boleh GET API BI | 2 Des 2026 dari laptop, `curl` dengan User-Agent nama proyek apa adanya: status 200, `text/xml`, 7 baris 24 Nov–2 Des. Enam baris yang tumpang-tindih identik dengan snapshot demo | Terbukti **dari laptop saja**. Lambda dan runner CI belum, karena WAF bisa memperlakukan IP pusat data berbeda |
+| Klien otomatis boleh GET API BI | 2 Des 2026 dari laptop, `curl` dengan User-Agent nama proyek apa adanya: status 200, `text/xml`, 7 baris 24 Nov–2 Des, identik dengan snapshot demo. Di hari yang sama dari **runner GitHub Actions**, di dalam container alur harian: 8 baris 23 Nov–2 Des, lolos validasi, 1 percobaan. [Run CI](https://github.com/timothyteguh1/AAI/actions/runs/46896766821) | Terbukti dari laptop dan dari IP pusat data GitHub. Dari Lambda belum |
 | Glue Python Shell cocok dengan kode proyek | Dokumentasi AWS: Python 3.9, pandas 1.4.2 di profil analytics. Proyek memakai Python 3.11 dan pandas ≥2.2. [Kajian kelayakan](proposal-feasibility.md) | Dari dokumen, belum diuji di lab |
 | Step Functions dengan `Catch`, SageMaker training job | Belum diuji. [Matriks §10](aws-capability-matrix.md#10-yang-masih-harus-diuji) | Belum ada |
 
@@ -47,7 +47,7 @@ Komentar di kode menyebut `voc-cancel-cred`. Kalau penyebabnya memang kredensial
 | Komputasi | Runner GitHub Actions menjalankan `python -m src.pipeline.harian` | Kode yang sama bisa dibungkus Lambda atau Docker untuk demo Learner Lab |
 | Penyimpanan snapshot dan hasil | **Belum diputuskan.** Pilihan: artifact GitHub Actions yang diwariskan antar-run (retensi maksimal 90 hari), atau penyimpanan objek di luar lab | Data tidak boleh di-commit ke repo |
 
-Dua batasan GitHub Actions perlu diingat. Pertama, `schedule` hanya jalan dari branch default (`master`), jadi workflow harian baru bisa diuji setelah di-merge. Kedua, akses API BI dari runner GitHub belum terbukti, sehingga uji pertama sebaiknya lewat `workflow_dispatch`. Branch `aaron` tidak akan di-merge ke `master` (keputusan Aaron, 2 Desember 2026), jadi jadwal GitHub Actions dari branch ini tidak akan pernah menembak. Kalau Jalur C dipilih, pemicu jadwal harus dipasang dari `master` oleh anggota tim lain atau dari tempat lain, misalnya cron di mesin yang selalu menyala.
+Dua batasan GitHub Actions perlu diingat. Pertama, `schedule` hanya jalan dari branch default (`master`), jadi workflow harian baru bisa diuji setelah di-merge. Kedua, akses API BI dari runner GitHub sudah terbukti sekali lewat `workflow_dispatch`, tetapi belum diuji berulang. Branch `aaron` tidak akan di-merge ke `master` (keputusan Aaron, 2 Desember 2026), jadi jadwal GitHub Actions dari branch ini tidak akan pernah menembak. Kalau Jalur C dipilih, pemicu jadwal harus dipasang dari `master` oleh anggota tim lain atau dari tempat lain, misalnya cron di mesin yang selalu menyala.
 
 ## Kalau Jalur A dipilih
 
@@ -92,6 +92,24 @@ JISDOR_HASIL=artifacts/jisdor-harian.json uv run streamlit run dashboard/app.py
 ```
 
 `--latih-prediksi` bernilai baku `semua` sejak keputusan 2 Desember di bawah. Pilihannya tercatat di setiap run. Opsi `tanpa-uji` juga sudah dicoba dengan ketiga model sungguhan (run `20261202T125412Z-c17ff1c`): model dilatih sampai 31 Desember 2025, dan prediksinya dari kurs 2 Desember adalah Rp18.403,00 untuk random walk dan ARIMA serta Rp18.408,66 untuk XGBoost. `--benih` hanya dipakai saat snapshot harian belum ada.
+
+## Container alur harian
+
+[`Dockerfile`](../Dockerfile) membungkus alur harian sesuai klausul Docker di proposal §6.1. Container ini berlaku untuk kedua jalur: dijalankan di runner atau mesin mana pun untuk Jalur C, atau menjadi cadangan bila training SageMaker tertahan di Jalur A.
+
+- Image `python:3.11.16-slim` memasang dependensi dari `uv.lock` yang sama dengan laptop dan CI.
+- Target `uji` menjalankan seluruh tes di dalam container. Target `harian` menjalankan `src.pipeline.harian` sebagai user non-root.
+- Data dan artefak tidak masuk image. Keduanya dipasang sebagai volume.
+- Commit kode diberikan lewat `KODE_COMMIT` karena image tidak memuat git.
+- CI membangun dan menguji image di setiap push. Saat dipicu manual, CI juga menjalankan `--cek-sumber` untuk menguji akses API BI dari runner.
+
+```bash
+docker build --build-arg KODE_COMMIT=$(git rev-parse HEAD) -t fx-harian .
+docker run --rm -v "$PWD/data:/app/data" -v "$PWD/artifacts:/app/artifacts" fx-harian
+docker run --rm fx-harian --cek-sumber
+```
+
+Image dibangun dan diuji di CI, bukan di laptop, karena Docker belum terpasang di laptop Aaron. Run penuh di container dengan snapshot sungguhan belum dilakukan, karena snapshot tidak ada di runner.
 
 ## Model registry dan aturan promosi
 
