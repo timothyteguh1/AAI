@@ -6,8 +6,10 @@ parameter, versi data (hash SHA-256 snapshot), commit kode, dan versi pustaka be
 dan prediksi per langkah.
 
 Prediksi hari kerja berikutnya untuk dashboard memakai model yang dilatih pada seluruh data
-yang tersedia. Langkah ini tidak memilih parameter apa pun, jadi tidak menyentuh aturan
-pemilihan pada proposal bagian 5.
+yang tersedia, atau hanya sampai `batas_latih_prediksi` bila diberikan. Riwayat terbaru tetap
+dipakai sebagai masukan prediksi. Langkah ini tidak memilih parameter apa pun, jadi tidak
+menyentuh aturan pemilihan pada proposal bagian 5. Boleh tidaknya data periode uji dipakai
+melatih model prediksi harian masih menunggu keputusan tim.
 """
 
 from __future__ import annotations
@@ -103,10 +105,14 @@ def bandingkan(
     sumber: str = "Bank Indonesia",
     berkas: Path | None = None,
     model_resmi: dict | None = None,
+    batas_latih_prediksi: pd.Timestamp | None = None,
 ) -> dict:
     periode.periksa_izin(bagian)
     data = siapkan(data)
     model_resmi = model_resmi or MODEL_RESMI
+    data_latih_prediksi = (
+        data if batas_latih_prediksi is None else data.loc[data["tanggal"] <= batas_latih_prediksi]
+    )
 
     langkah, parameter, prediksi_berikutnya = [], {}, {}
     for label, (buat_model, refit_tiap) in model_resmi.items():
@@ -116,9 +122,9 @@ def bandingkan(
         langkah.append(hasil)
         parameter[label] = parameter_model(model, refit_tiap)
 
-        # Model terpisah untuk ramalan langsung, dilatih pada semua data yang tersedia.
+        # Model terpisah untuk ramalan langsung. Masukan prediksinya selalu riwayat lengkap.
         terkini = buat_model()
-        terkini.latih(data)
+        terkini.latih(data_latih_prediksi)
         prediksi_berikutnya[label] = float(terkini.prediksi(data))
 
     langkah = pd.concat(langkah, ignore_index=True)
@@ -138,6 +144,7 @@ def bandingkan(
         "prediksi_berikutnya": {
             "tanggal_asal": data["tanggal"].iat[-1].strftime("%Y-%m-%d"),
             "kurs_asal": float(data["kurs"].iat[-1]),
+            "dilatih_sampai": data_latih_prediksi["tanggal"].iat[-1].strftime("%Y-%m-%d"),
             "prediksi": prediksi_berikutnya,
         },
         "langkah": ke_records(

@@ -126,3 +126,20 @@ def test_hash_isi_tidak_bergantung_pada_berkas(data, tmp_path):
     b = bandingkan(data, berkas=berkas, model_resmi={"Random walk": (RandomWalk, 1)})
 
     assert a["data"]["sha256_isi"] == b["data"]["sha256_isi"]
+
+
+def test_batas_latih_prediksi_tidak_melatih_dengan_data_sesudahnya(data):
+    dilihat = []
+
+    class Pengintai(RandomWalk):
+        def latih(self, riwayat):
+            dilihat.append(riwayat["tanggal"].max())
+
+    batas = pd.Timestamp("2023-12-31")
+    hasil = bandingkan(data, model_resmi={"Uji": (Pengintai, 1)}, batas_latih_prediksi=batas)
+    terkini = hasil["prediksi_berikutnya"]
+
+    # Panggilan latih terakhir milik model prediksi harian.
+    assert dilihat[-1] <= batas
+    assert terkini["dilatih_sampai"] == "2023-12-29"
+    assert terkini["prediksi"]["Uji"] == data["kurs"].iat[-1]
