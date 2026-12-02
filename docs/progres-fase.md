@@ -12,11 +12,11 @@ Status: ✅ selesai · 🟡 sebagian · ⬜ belum. Langkah bertanda ★ ditambah
 |---|---:|---:|---:|---:|
 | Tahap 0 Validasi environment | 5 | 0 | 0 | 5 |
 | Fase 1 Fondasi dan model | 7 | 1 | 1 | 9 |
-| Fase 2 Pipeline AWS | 0 | 1 | 7 | 8 |
+| Fase 2 Pipeline AWS | 0 | 2 | 6 | 8 |
 | Fase 3 Registry dan dashboard | 1 | 2 | 4 | 7 |
 | Fase 4 Robustness, monitoring, dokumentasi | 0 | 3 | 3 | 6 |
 | Fase 5 Demo dan perbaikan akhir | 0 | 0 | 4 | 4 |
-| **Total** | **13** | **7** | **19** | **39** |
+| **Total** | **13** | **8** | **18** | **39** |
 
 ## Tahap 0 Validasi environment · selesai
 
@@ -28,7 +28,7 @@ Status: ✅ selesai · 🟡 sebagian · ⬜ belum. Langkah bertanda ★ ditambah
 | 0.D | Snapshot dan profil data | ✅ | Tim · [profil data](data-profile.md) |
 | 0.E | Repo dan CI | ✅ | Tim |
 
-Catatan: hasil uji jadwal saat lab tertutup ([matriks §9](aws-capability-matrix.md#9-uji-ketahanan-lintas-sesi--sedang-berjalan)) dan GET API BI dari Lambda belum tercatat di repo. Keduanya dibawa ke 2.0 dan 2.1.
+Catatan: hasil uji jadwal saat lab tertutup ([matriks §9](aws-capability-matrix.md#9-uji-ketahanan-lintas-sesi--sedang-berjalan)) dan GET API BI dari Lambda belum tercatat di repo. Keduanya dibawa ke 2.0 dan 2.1. GET API BI dengan User-Agent nama proyek berhasil dari laptop pada 2 Des 2026; dari Lambda belum.
 
 ## Fase 1 Fondasi dan model
 
@@ -48,7 +48,7 @@ Catatan: hasil uji jadwal saat lab tertutup ([matriks §9](aws-capability-matrix
 
 | # | Langkah | Status | Oleh | Yang kurang |
 |---|---|---|---|---|
-| ★2.0 | Keputusan Jalur A atau C | ⬜ | | Jadwal saat lab tutup, Glue vs Lambda (Glue Python 3.9), cadangan Docker. Penyimpangan didokumentasikan (proposal §6.1) |
+| ★2.0 | Keputusan Jalur A atau C | 🟡 | Aaron (draf), tim | Usulan Jalur C bersyarat. Menunggu bukti jadwal saat lab tutup dan GET API BI dari Lambda, lalu persetujuan tim. [Usulan](keputusan-arsitektur.md) |
 | 2.1 | Lambda ingestion | ⬜ | | Termasuk ambil ulang sejak tanggal valid terakhir |
 | 2.2 | Glue job validasi dan fitur | ⬜ | | |
 | 2.3 | Skrip training SageMaker | ⬜ | | |
