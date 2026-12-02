@@ -47,8 +47,11 @@ FOLDER_MENTAH = Path("data/raw/jisdor")
 FOLDER_STATUS = Path("artifacts/status")
 HASIL_DASHBOARD = Path("artifacts/jisdor-harian.json")
 
-# Pilihan eksplisit karena keputusan tim belum ada (docs/hasil-perbandingan.md).
+# Data latih model prediksi harian. Diputuskan 2 Des 2026: "semua", karena proposal bagian 6
+# meminta observasi baru yang valid memicu training. Kunci data uji di periode.py tetap
+# berlaku untuk evaluasi dan pemilihan parameter. Lihat docs/keputusan-arsitektur.md.
 LATIH_PREDIKSI = {"semua": None, "tanpa-uji": periode.VALIDASI_AKHIR}
+LATIH_PREDIKSI_BAKU = "semua"
 
 
 class GagalSementara(Exception):
@@ -153,7 +156,7 @@ def perlu_latih(dashboard: Path, tanggal_terakhir: pd.Timestamp) -> bool:
 
 
 def jalankan_harian(
-    latih_prediksi: str,
+    latih_prediksi: str = LATIH_PREDIKSI_BAKU,
     snapshot: Path = SNAPSHOT,
     dashboard: Path = HASIL_DASHBOARD,
     folder_run: Path = FOLDER_RUN,
@@ -242,9 +245,9 @@ def main() -> None:
     parser = argparse.ArgumentParser(description="Alur harian JISDOR: ambil, validasi, model.")
     parser.add_argument(
         "--latih-prediksi",
-        required=True,
+        default=LATIH_PREDIKSI_BAKU,
         choices=sorted(LATIH_PREDIKSI),
-        help="data latih model prediksi harian: semua, atau tanpa periode uji (belum diputuskan)",
+        help="data latih model prediksi harian (baku: semua)",
     )
     parser.add_argument("--snapshot", type=Path, default=SNAPSHOT)
     parser.add_argument(

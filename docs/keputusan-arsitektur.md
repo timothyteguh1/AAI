@@ -47,7 +47,7 @@ Komentar di kode menyebut `voc-cancel-cred`. Kalau penyebabnya memang kredensial
 | Komputasi | Runner GitHub Actions menjalankan `python -m src.pipeline.harian` | Kode yang sama bisa dibungkus Lambda atau Docker untuk demo Learner Lab |
 | Penyimpanan snapshot dan hasil | **Belum diputuskan.** Pilihan: artifact GitHub Actions yang diwariskan antar-run (retensi maksimal 90 hari), atau penyimpanan objek di luar lab | Data tidak boleh di-commit ke repo |
 
-Dua batasan GitHub Actions perlu diingat. Pertama, `schedule` hanya jalan dari branch default (`master`), jadi workflow harian baru bisa diuji setelah di-merge. Kedua, akses API BI dari runner GitHub belum terbukti, sehingga uji pertama sebaiknya lewat `workflow_dispatch`.
+Dua batasan GitHub Actions perlu diingat. Pertama, `schedule` hanya jalan dari branch default (`master`), jadi workflow harian baru bisa diuji setelah di-merge. Kedua, akses API BI dari runner GitHub belum terbukti, sehingga uji pertama sebaiknya lewat `workflow_dispatch`. Branch `aaron` tidak akan di-merge ke `master` (keputusan Aaron, 2 Desember 2026), jadi jadwal GitHub Actions dari branch ini tidak akan pernah menembak. Kalau Jalur C dipilih, pemicu jadwal harus dipasang dari `master` oleh anggota tim lain atau dari tempat lain, misalnya cron di mesin yang selalu menyala.
 
 ## Kalau Jalur A dipilih
 
@@ -84,16 +84,24 @@ Tiga skenario ketahanan §6.1 sudah diuji dengan tes lokal di [`tests/test_haria
 Python di macOS memakai `/etc/ssl/cert.pem` yang belum memuat GlobalSign Root R46 milik bi.go.id, jadi pengambilan memakai bundel CA `certifi`. Verifikasi sertifikat tidak dimatikan.
 
 ```bash
-uv run python -m src.pipeline.harian --latih-prediksi semua \
+uv run python -m src.pipeline.harian \
   --benih data/curated/jisdor-demo.parquet \
   --sumber 'Bank Indonesia (salinan reksadana-id s/d 1 Des 2026, wsKursBI sesudahnya)'
 JISDOR_HASIL=artifacts/jisdor-harian.json uv run streamlit run dashboard/app.py
 ```
 
-`--latih-prediksi` wajib diisi `semua` atau `tanpa-uji` sampai tim memutuskan. Pilihannya tercatat di setiap run. Opsi `tanpa-uji` juga sudah dicoba dengan ketiga model sungguhan (run `20261202T125412Z-c17ff1c`): model dilatih sampai 31 Desember 2025, dan prediksinya dari kurs 2 Desember adalah Rp18.403,00 untuk random walk dan ARIMA serta Rp18.408,66 untuk XGBoost. `--benih` hanya dipakai saat snapshot harian belum ada.
+`--latih-prediksi` bernilai baku `semua` sejak keputusan 2 Desember di bawah. Pilihannya tercatat di setiap run. Opsi `tanpa-uji` juga sudah dicoba dengan ketiga model sungguhan (run `20261202T125412Z-c17ff1c`): model dilatih sampai 31 Desember 2025, dan prediksinya dari kurs 2 Desember adalah Rp18.403,00 untuk random walk dan ARIMA serta Rp18.408,66 untuk XGBoost. `--benih` hanya dipakai saat snapshot harian belum ada.
+
+## Keputusan yang sudah diambil
+
+**Model prediksi harian dilatih dengan semua data, termasuk periode uji Januari–September 2026.** Diputuskan Aaron, 2 Desember 2026. Perlu dikabarkan ke Timothy dan Vincent.
+
+- Proposal §6 meminta setiap observasi baru yang valid memicu training. Opsi `tanpa-uji` membuat parameter model berhenti di akhir 2025, sehingga observasi baru tidak pernah melatih ulang model.
+- Kunci data uji di `periode.py` tetap berlaku. Data uji tidak dipakai untuk evaluasi validasi maupun pemilihan parameter, dan konfigurasi ketiga model sudah dikunci dari validasi 2024–2025.
+- Evaluasi akhir 1.9 tetap tidak bias, karena walk-forward hanya melihat data sebelum tiap tanggal target.
+- Opsi `tanpa-uji` tetap tersedia untuk perbandingan.
 
 ## Keputusan tim yang masih terbuka
 
 1. Jalur A atau C, setelah bukti nomor 1 dan 3 masuk.
 2. Tempat penyimpanan snapshot dan hasil kalau Jalur C.
-3. Apakah model untuk prediksi harian boleh dilatih dengan data periode uji Januari–September 2026. [Perbandingan](hasil-perbandingan.md#prediksi-hari-kerja-berikutnya) Dengan `tanpa-uji`, parameter model berhenti di akhir 2025 dan observasi baru hanya menjadi masukan prediksi, tidak pernah melatih ulang model. Ini bertentangan dengan proposal §6, yang meminta observasi baru yang valid memicu training. Dengan `semua`, data uji ikut melatih model prediksi harian, tetapi evaluasi akhir 1.9 tetap memakai walk-forward yang hanya melihat data sebelum tiap tanggal target.

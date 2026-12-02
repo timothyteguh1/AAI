@@ -47,7 +47,7 @@ Dihitung dari kurs 1 Desember 2026 (Rp18.392):
 | ARIMA | Rp18.392,00 |
 | XGBoost | Rp18.397,11 |
 
-Model untuk prediksi ini dilatih pada **semua** data yang tersedia, termasuk periode uji Januari–September 2026. Evaluasi validasi di atas tidak terpengaruh. Namun komentar kunci di `periode.py` menyebut data uji tidak dipakai untuk melatih, dan README menyatakan kebijakan retraining belum ditetapkan. **Ini perlu diputuskan tim** sebelum pipeline harian berjalan (langkah 2.0 dan 3.2).
+Model untuk prediksi ini dilatih pada **semua** data yang tersedia, termasuk periode uji Januari–September 2026. Evaluasi validasi di atas tidak terpengaruh. Sejak 2 Desember 2026 ini menjadi kebijakan alur harian: model prediksi harian dilatih dengan semua data, sedangkan data uji tetap terkunci untuk evaluasi dan pemilihan parameter. [Keputusan dan alasannya](keputusan-arsitektur.md#keputusan-yang-sudah-diambil)
 
 ## Catatan untuk laporan
 

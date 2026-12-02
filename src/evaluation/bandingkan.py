@@ -8,8 +8,8 @@ dan prediksi per langkah.
 Prediksi hari kerja berikutnya untuk dashboard memakai model yang dilatih pada seluruh data
 yang tersedia, atau hanya sampai `batas_latih_prediksi` bila diberikan. Riwayat terbaru tetap
 dipakai sebagai masukan prediksi. Langkah ini tidak memilih parameter apa pun, jadi tidak
-menyentuh aturan pemilihan pada proposal bagian 5. Boleh tidaknya data periode uji dipakai
-melatih model prediksi harian masih menunggu keputusan tim.
+menyentuh aturan pemilihan pada proposal bagian 5. Kebijakan data latih untuk prediksi harian
+ada di src/pipeline/harian.py.
 """
 
 from __future__ import annotations

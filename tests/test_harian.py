@@ -1,3 +1,4 @@
+import inspect
 import io
 import json
 import ssl
@@ -264,10 +265,14 @@ def test_ambil_bi_membedakan_gangguan_sementara_dan_penolakan(galat, jenis):
         ambil_bi(date(2026, 11, 17), date(2026, 11, 21), buka=buka)
 
 
-def test_cli_mewajibkan_pilihan_latih_prediksi():
+def test_latih_prediksi_baku_semua(tmp_path):
+    assert inspect.signature(jalankan_harian).parameters["latih_prediksi"].default == "semua"
     hasil = subprocess.run(
-        [sys.executable, "-m", "src.pipeline.harian"], capture_output=True, text=True
+        [sys.executable, "-m", "src.pipeline.harian", "--snapshot", str(tmp_path / "x.parquet")],
+        capture_output=True,
+        text=True,
     )
 
+    # Tanpa --latih-prediksi, CLI hanya menolak karena snapshot belum ada.
     assert hasil.returncode == 2
-    assert "--latih-prediksi" in hasil.stderr
+    assert "--benih" in hasil.stderr
