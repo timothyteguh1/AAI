@@ -13,10 +13,10 @@ Status: ✅ selesai · 🟡 sebagian · ⬜ belum. Langkah bertanda ★ ditambah
 | Tahap 0 Validasi environment | 5 | 0 | 0 | 5 |
 | Fase 1 Fondasi dan model | 7 | 1 | 1 | 9 |
 | Fase 2 Pipeline AWS | 0 | 3 | 5 | 8 |
-| Fase 3 Registry dan dashboard | 1 | 2 | 4 | 7 |
+| Fase 3 Registry dan dashboard | 2 | 3 | 2 | 7 |
 | Fase 4 Robustness, monitoring, dokumentasi | 0 | 4 | 2 | 6 |
 | Fase 5 Demo dan perbaikan akhir | 0 | 0 | 4 | 4 |
-| **Total** | **13** | **10** | **16** | **39** |
+| **Total** | **14** | **11** | **14** | **39** |
 
 ## Tahap 0 Validasi environment · selesai
 
@@ -61,12 +61,12 @@ Catatan: hasil uji jadwal saat lab tertutup ([matriks §9](aws-capability-matrix
 
 | # | Langkah | Status | Oleh | Yang kurang |
 |---|---|---|---|---|
-| 3.1 | Model registry | ⬜ | | |
-| 3.2 | Aturan promosi model | ⬜ | | |
+| 3.1 | Model registry | 🟡 | Aaron | `src/pipeline/registry.py`: kandidat per run dan penunjuk model aktif, berkas lokal di `artifacts/registry/`. Belum di penyimpanan persisten (menunggu 2.0) |
+| 3.2 | Aturan promosi model | ✅ | Aaron | Tanpa langkah gagal, data tidak menyusut, MAE validasi paling banyak Rp1 lebih buruk dari model aktif, prediksi bergeser < 5%. Ditolak = model aktif dipertahankan. [Aturan](keputusan-arsitektur.md#model-registry-dan-aturan-promosi) |
 | 3.3 | Penyimpanan prediksi | 🟡 | Vincent | Tulis ke S3 |
 | 3.4 | Dashboard halaman prediksi | ✅ | Vincent | |
 | 3.5 | Dashboard halaman operasional | ⬜ | | |
-| 3.6 | CI/CD | 🟡 | Timothy | Perubahan kode memicu training ulang |
+| 3.6 | CI/CD | 🟡 | Timothy, Aaron | CI juga jalan untuk push ke `aaron`. Alur harian melatih ulang saat commit berubah, tetapi belum dipicu otomatis oleh CI |
 | ★3.7 | Dashboard membaca S3 dan dipasang | ⬜ | | Sekarang hanya lokal dari JSON |
 
 ## Fase 4 Robustness, monitoring, dokumentasi

@@ -69,6 +69,7 @@ Arsitektur proposal jalan apa adanya. Modul `src/pipeline/harian.py` dibungkus s
 | Observasi baru | 2 Desember 2026, Rp18.403 |
 | Run model | `20261202T125045Z-67a37b5`, kode tanpa perubahan belum di-commit, 3.279 observasi, MAE validasi sama dengan [perbandingan resmi](hasil-perbandingan.md) |
 | Run ulang hari yang sama | "tidak ada data baru", snapshot tidak berubah, model tidak dilatih ulang |
+| Promosi | Run `20261202T130314Z-b77b90c` menjadi model aktif pertama di registry |
 | Dashboard | Terbaca tanpa error dengan `JISDOR_HASIL=artifacts/jisdor-harian.json` |
 
 Alur ini menulis ke snapshot terpisah, `data/curated/jisdor-harian.parquet`. Snapshot demo yang hash-nya tercatat di perbandingan resmi tidak pernah ditulis. Setiap run meninggalkan respons mentah di `data/raw/jisdor/` dan catatan status di `artifacts/status/`: tahap, jumlah percobaan, jumlah observasi baru, durasi, dan pesan galat.
@@ -91,6 +92,19 @@ JISDOR_HASIL=artifacts/jisdor-harian.json uv run streamlit run dashboard/app.py
 ```
 
 `--latih-prediksi` bernilai baku `semua` sejak keputusan 2 Desember di bawah. Pilihannya tercatat di setiap run. Opsi `tanpa-uji` juga sudah dicoba dengan ketiga model sungguhan (run `20261202T125412Z-c17ff1c`): model dilatih sampai 31 Desember 2025, dan prediksinya dari kurs 2 Desember adalah Rp18.403,00 untuk random walk dan ARIMA serta Rp18.408,66 untuk XGBoost. `--benih` hanya dipakai saat snapshot harian belum ada.
+
+## Model registry dan aturan promosi
+
+[`src/pipeline/registry.py`](../src/pipeline/registry.py) mencatat setiap run harian sebagai kandidat di `artifacts/registry/kandidat/`. Dashboard hanya diperbarui saat kandidat dipromosikan, dan `aktif.json` menunjuk ke model aktif. Aturan ditetapkan 2 Desember 2026, sebelum registry dipakai. Kandidat dipromosikan bila semua aturan terpenuhi:
+
+1. Tidak ada langkah validasi yang gagal, untuk semua model.
+2. Jumlah observasi tidak lebih sedikit dari data model aktif.
+3. MAE validasi tiap model paling banyak Rp1 lebih buruk dari model aktif.
+4. Prediksi hari kerja berikutnya terhingga dan bergeser kurang dari 5% dari kurs terakhir.
+
+Kandidat pertama, saat belum ada model aktif, cukup lolos aturan 1 dan 4. Kandidat yang ditolak tetap dicatat bersama alasannya, dan model aktif lama dipertahankan. Alur harian melatih ulang bila ada data baru, commit kode berubah, atau pilihan data latih berubah. Kandidat dengan kombinasi yang sama tidak dilatih ulang.
+
+Periode validasi tetap 2024–2025, jadi MAE validasi tidak berubah dari hari ke hari selama kode sama. Aturan 3 terutama menangkap perubahan kode atau revisi data yang memperburuk model.
 
 ## Keputusan yang sudah diambil
 
