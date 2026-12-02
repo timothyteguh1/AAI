@@ -68,7 +68,8 @@ def muat_semua(berkas: Path | None = None) -> pd.DataFrame:
     return df.sort_values("tanggal").reset_index(drop=True)
 
 
-def muat(bagian: str, berkas: Path | None = None) -> pd.DataFrame:
+def periksa_izin(bagian: str) -> None:
+    # Dipakai juga oleh walk-forward, yang menerima DataFrame dan tidak lewat muat().
     if bagian not in RENTANG:
         raise ValueError(f"Bagian tidak dikenal: {bagian!r}. Pilihan: {BAGIAN}")
 
@@ -79,6 +80,9 @@ def muat(bagian: str, berkas: Path | None = None) -> pd.DataFrame:
             'buka_data_uji("alasannya").'
         )
 
+
+def muat(bagian: str, berkas: Path | None = None) -> pd.DataFrame:
+    periksa_izin(bagian)
     return RENTANG[bagian].saring(muat_semua(berkas))
 
 

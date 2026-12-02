@@ -11,12 +11,12 @@ Status: ✅ selesai · 🟡 sebagian · ⬜ belum. Langkah bertanda ★ ditambah
 | Fase | Selesai | Sebagian | Belum | Total |
 |---|---:|---:|---:|---:|
 | Tahap 0 Validasi environment | 5 | 0 | 0 | 5 |
-| Fase 1 Fondasi dan model | 2 | 4 | 3 | 9 |
+| Fase 1 Fondasi dan model | 2 | 5 | 2 | 9 |
 | Fase 2 Pipeline AWS | 0 | 1 | 7 | 8 |
 | Fase 3 Registry dan dashboard | 1 | 2 | 4 | 7 |
 | Fase 4 Robustness, monitoring, dokumentasi | 0 | 3 | 3 | 6 |
 | Fase 5 Demo dan perbaikan akhir | 0 | 0 | 4 | 4 |
-| **Total** | **8** | **10** | **21** | **39** |
+| **Total** | **8** | **11** | **20** | **39** |
 
 ## Tahap 0 Validasi environment · selesai
 
@@ -35,14 +35,14 @@ Catatan: hasil uji jadwal saat lab tertutup ([matriks §9](aws-capability-matrix
 | # | Langkah | Status | Oleh | Yang kurang |
 |---|---|---|---|---|
 | 1.1 | Kontrak data dan kunci data uji | ✅ | Timothy | |
-| 1.2 | Kerangka walk-forward | ⬜ | | Fondasi untuk 1.5, 1.6, 1.7 |
+| 1.2 | Kerangka walk-forward | 🟡 | Aaron | Kode dan 14 tes selesai (`src/evaluation/walk_forward.py`). Tinggal cek random walk di data nyata: harus 475 tanggal, MAE 42,28 |
 | 1.3 | Baseline random walk | ✅ | Vincent | |
 | 1.4 | Feature engineering | 🟡 | Vincent | Momentum dan hari dalam minggu (proposal §3.2) |
 | 1.5 | ARIMA | ⬜ | | Orde dari validasi, cek residual (proposal §4.2) |
 | 1.6 | XGBoost | 🟡 | Vincent | Walk-forward, hyperparameter dari validasi |
-| 1.7 | Perbandingan dan reproducibility | 🟡 | Vincent | ARIMA, directional accuracy, simpan parameter, versi data, commit id |
+| 1.7 | Perbandingan dan reproducibility | 🟡 | Vincent | ARIMA, simpan parameter, versi data, commit id. Directional accuracy sudah ada di `hitung_metrik` (1.2) |
 | 1.8 | Bukti trigger otomatis | 🟡 | Timothy | Satu alur otomatis utuh |
-| ★1.9 | Evaluasi akhir data uji Jan–Sep 2026 | ⬜ | | Setelah konfigurasi dikunci (proposal §5). Putuskan juga 40 hari Okt–Nov |
+| ★1.9 | Evaluasi akhir data uji Jan–Sep 2026 | ⬜ | | Setelah konfigurasi dikunci (proposal §5). Okt–Nov tetap cadangan, keputusan tim 26 Nov (`periode.py`) |
 
 ## Fase 2 Pipeline AWS
 
