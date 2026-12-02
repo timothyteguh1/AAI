@@ -59,6 +59,39 @@ Arsitektur proposal jalan apa adanya. Modul `src/pipeline/harian.py` dibungkus s
 - Tiga skenario ketahanan §6.1 diuji di modul yang sama: retry terbatas, respons invalid tidak menimpa data, dan kegagalan model tidak menimpa hasil dashboard sebelumnya.
 - Bukti untuk progres 4 Desember: Scheduler → Lambda → S3 saat lab aktif ([matriks §8](aws-capability-matrix.md#8-hasil-uji-langsung)). Alur otomatis utuh (langkah 1.8) masih menunggu keputusan ini.
 
+## Alur harian yang sudah jalan
+
+[`src/pipeline/harian.py`](../src/pipeline/harian.py) sudah berjalan ujung ke ujung dari laptop, dipicu manual, pada 2 Desember 2026:
+
+| | |
+|---|---|
+| Pengambilan | 1 percobaan, rentang 21 Nov–2 Des. Enam tanggal yang tumpang-tindih identik dengan snapshot |
+| Observasi baru | 2 Desember 2026, Rp18.403 |
+| Run model | `20261202T125045Z-67a37b5`, kode tanpa perubahan belum di-commit, 3.279 observasi, MAE validasi sama dengan [perbandingan resmi](hasil-perbandingan.md) |
+| Run ulang hari yang sama | "tidak ada data baru", snapshot tidak berubah, model tidak dilatih ulang |
+| Dashboard | Terbaca tanpa error dengan `JISDOR_HASIL=artifacts/jisdor-harian.json` |
+
+Alur ini menulis ke snapshot terpisah, `data/curated/jisdor-harian.parquet`. Snapshot demo yang hash-nya tercatat di perbandingan resmi tidak pernah ditulis. Setiap run meninggalkan respons mentah di `data/raw/jisdor/` dan catatan status di `artifacts/status/`: tahap, jumlah percobaan, jumlah observasi baru, durasi, dan pesan galat.
+
+Tiga skenario ketahanan §6.1 sudah diuji dengan tes lokal di [`tests/test_harian.py`](../tests/test_harian.py), belum di pipeline cloud:
+
+| Skenario | Perilaku |
+|---|---|
+| (a) API gagal sementara | Timeout, gangguan jaringan, HTTP 429 dan 5xx dicoba ulang 3 kali dengan jeda 2 lalu 4 detik. HTTP 4xx lain dan sertifikat tidak valid tidak dicoba ulang |
+| (b) Respons invalid | Ditolak, respons disimpan untuk diperiksa, snapshot tidak berubah. Kurs lama yang berubah, tanggal lama yang hilang atau baru muncul, dan respons kosong untuk rentang tersimpan juga ditolak |
+| (c) Model gagal | JSON dashboard sebelumnya tetap. Data valid tetap tersimpan, dan run berikutnya melatih ulang walaupun tidak ada data baru |
+
+Python di macOS memakai `/etc/ssl/cert.pem` yang belum memuat GlobalSign Root R46 milik bi.go.id, jadi pengambilan memakai bundel CA `certifi`. Verifikasi sertifikat tidak dimatikan.
+
+```bash
+uv run python -m src.pipeline.harian --latih-prediksi semua \
+  --benih data/curated/jisdor-demo.parquet \
+  --sumber 'Bank Indonesia (salinan reksadana-id s/d 1 Des 2026, wsKursBI sesudahnya)'
+JISDOR_HASIL=artifacts/jisdor-harian.json uv run streamlit run dashboard/app.py
+```
+
+`--latih-prediksi` wajib diisi `semua` atau `tanpa-uji` sampai tim memutuskan. Pilihannya tercatat di setiap run. `--benih` hanya dipakai saat snapshot harian belum ada.
+
 ## Keputusan tim yang masih terbuka
 
 1. Jalur A atau C, setelah bukti nomor 1 dan 3 masuk.

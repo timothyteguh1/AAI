@@ -12,11 +12,11 @@ Status: ✅ selesai · 🟡 sebagian · ⬜ belum. Langkah bertanda ★ ditambah
 |---|---:|---:|---:|---:|
 | Tahap 0 Validasi environment | 5 | 0 | 0 | 5 |
 | Fase 1 Fondasi dan model | 7 | 1 | 1 | 9 |
-| Fase 2 Pipeline AWS | 0 | 2 | 6 | 8 |
+| Fase 2 Pipeline AWS | 0 | 3 | 5 | 8 |
 | Fase 3 Registry dan dashboard | 1 | 2 | 4 | 7 |
-| Fase 4 Robustness, monitoring, dokumentasi | 0 | 3 | 3 | 6 |
+| Fase 4 Robustness, monitoring, dokumentasi | 0 | 4 | 2 | 6 |
 | Fase 5 Demo dan perbaikan akhir | 0 | 0 | 4 | 4 |
-| **Total** | **13** | **8** | **18** | **39** |
+| **Total** | **13** | **10** | **16** | **39** |
 
 ## Tahap 0 Validasi environment · selesai
 
@@ -41,7 +41,7 @@ Catatan: hasil uji jadwal saat lab tertutup ([matriks §9](aws-capability-matrix
 | 1.5 | ARIMA | ✅ | Aaron | ARIMA(2,1,1) pada log kurs, refit tiap 20 hari. Validasi MAE 42,33 vs random walk 42,28. [Hasil](hasil-arima.md) |
 | 1.6 | XGBoost | ✅ | Vincent, Aaron | Walk-forward, 16 kandidat. Terpilih 9 fitur, depth 2, 100 pohon, lr 0,03. Validasi MAE 42,53. [Hasil](hasil-xgboost.md) |
 | 1.7 | Perbandingan dan reproducibility | ✅ | Vincent, Aaron | `src/evaluation/bandingkan.py`. Run menyimpan parameter, hash data, commit, versi pustaka. Tidak ada model yang mengalahkan random walk. [Hasil](hasil-perbandingan.md) |
-| 1.8 | Bukti trigger otomatis | 🟡 | Timothy | Satu alur otomatis utuh |
+| 1.8 | Bukti trigger otomatis | 🟡 | Timothy, Aaron | Alur harian `src/pipeline/harian.py` jalan ujung ke ujung dengan API BI, dipicu manual dari laptop. Pemicu otomatis menunggu 2.0. [Alur harian](keputusan-arsitektur.md#alur-harian-yang-sudah-jalan) |
 | ★1.9 | Evaluasi akhir data uji Jan–Sep 2026 | ⬜ | | Setelah konfigurasi dikunci (proposal §5). Okt–Nov tetap cadangan, keputusan tim 26 Nov (`periode.py`) |
 
 ## Fase 2 Pipeline AWS
@@ -49,7 +49,7 @@ Catatan: hasil uji jadwal saat lab tertutup ([matriks §9](aws-capability-matrix
 | # | Langkah | Status | Oleh | Yang kurang |
 |---|---|---|---|---|
 | ★2.0 | Keputusan Jalur A atau C | 🟡 | Aaron (draf), tim | Usulan Jalur C bersyarat. Menunggu bukti jadwal saat lab tutup dan GET API BI dari Lambda, lalu persetujuan tim. [Usulan](keputusan-arsitektur.md) |
-| 2.1 | Lambda ingestion | ⬜ | | Termasuk ambil ulang sejak tanggal valid terakhir |
+| 2.1 | Lambda ingestion | 🟡 | Aaron | Logika ambil ulang sejak tanggal valid terakhir ada di `src/pipeline/harian.py`. Belum dibungkus Lambda, dan GET dari Lambda belum terbukti |
 | 2.2 | Glue job validasi dan fitur | ⬜ | | |
 | 2.3 | Skrip training SageMaker | ⬜ | | |
 | 2.4 | Step Functions utuh | ⬜ | | Cabang `Catch` belum terbukti di repo |
@@ -73,9 +73,9 @@ Catatan: hasil uji jadwal saat lab tertutup ([matriks §9](aws-capability-matrix
 
 | # | Langkah | Status | Oleh | Yang kurang |
 |---|---|---|---|---|
-| 4.1 | Skenario (a) API gagal sementara | ⬜ | | |
-| 4.2 | Skenario (b) respons invalid | 🟡 | Vincent | Uji di pipeline nyata, data lama tidak tertimpa |
-| 4.3 | Skenario (c) training gagal | 🟡 | Vincent, Timothy | Uji di pipeline nyata, bukti dicatat di repo |
+| 4.1 | Skenario (a) API gagal sementara | 🟡 | Aaron | Retry terbatas di alur harian, teruji lokal. Uji di pipeline nyata |
+| 4.2 | Skenario (b) respons invalid | 🟡 | Vincent, Aaron | Alur harian menolak dan menyimpan respons invalid tanpa menimpa snapshot, teruji lokal. Uji di pipeline nyata |
+| 4.3 | Skenario (c) training gagal | 🟡 | Vincent, Timothy, Aaron | Alur harian mempertahankan JSON dashboard lama, teruji lokal. Uji di pipeline nyata, bukti dicatat di repo |
 | 4.4 | Monitoring CloudWatch | ⬜ | | |
 | 4.5 | Dokumentasi teknis | 🟡 | | Dokumen audit lengkap. Dokumentasi pipeline menyusul Fase 2 |
 | 4.6 | Laporan akhir | ⬜ | | Termasuk lampiran penggunaan GenAI |
