@@ -80,6 +80,7 @@ def run(folder, ambil, **opsi):
         folder_run=tmp / "runs",
         folder_mentah=tmp / "mentah",
         folder_status=tmp / "status",
+        folder_registry=tmp / "registry",
         ambil=ambil,
         tidur=lambda _: None,
         **opsi,
@@ -276,3 +277,31 @@ def test_latih_prediksi_baku_semua(tmp_path):
     # Tanpa --latih-prediksi, CLI hanya menolak karena snapshot belum ada.
     assert hasil.returncode == 2
     assert "--benih" in hasil.stderr
+
+
+def test_kandidat_ditolak_tidak_menimpa_dashboard_dan_tidak_dilatih_ulang(folder, penuh):
+    tmp, _ = folder
+    run(folder, sumber_bi(penuh.iloc[:-1]))
+    dashboard_lama = (tmp / "dashboard.json").read_bytes()
+
+    class Meloncat(RandomWalk):
+        def prediksi(self, riwayat):
+            return super().prediksi(riwayat) * 1.2
+
+    model = {"Random walk": (Meloncat, 1)}
+    status = run(folder, sumber_bi(penuh), model_resmi=model)
+
+    assert status["status"] == "kandidat ditolak"
+    assert status["dipromosikan"] is False
+    assert any("MAE" in a for a in status["alasan_tolak"])
+    assert (tmp / "dashboard.json").read_bytes() == dashboard_lama
+    assert run(folder, sumber_bi(penuh), model_resmi=model)["status"] == "tidak ada data baru"
+
+
+def test_perubahan_kode_memicu_latih_ulang_tanpa_data_baru(folder, penuh, monkeypatch):
+    run(folder, sumber_bi(penuh))
+    monkeypatch.setenv("KODE_COMMIT", "kode-baru")
+    status = run(folder, sumber_bi(penuh))
+
+    assert status["status"] == "berhasil"
+    assert status["n_observasi_baru"] == 0

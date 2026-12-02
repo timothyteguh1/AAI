@@ -9,6 +9,8 @@ Tiga skenario ketahanan proposal bagian 6.1:
 (a) gangguan sementara saat mengambil data dicoba ulang dengan jeda yang makin panjang;
 (b) respons yang tidak valid ditolak dan disimpan untuk diperiksa, snapshot tidak berubah;
 (c) kegagalan model tidak menimpa JSON dashboard sebelumnya, dan run berikutnya mencoba lagi.
+    Kandidat yang berhasil dilatih pun baru tampil di dashboard bila lolos aturan promosi di
+    src/pipeline/registry.py; bila tidak, model aktif sebelumnya dipertahankan.
 """
 
 from __future__ import annotations
@@ -30,8 +32,9 @@ import certifi
 import pandas as pd
 
 from src.evaluation import periode
-from src.evaluation.bandingkan import FOLDER_RUN, bandingkan, tulis_json, untuk_dashboard
+from src.evaluation.bandingkan import FOLDER_RUN, bandingkan, tulis_json, versi_kode
 from src.ingestion.parse_jisdor import ZONA, DataTidakValid, parse_jisdor_xml, validasi
+from src.pipeline.registry import FOLDER_REGISTRY, promosikan, sudah_dinilai
 
 ENDPOINT = "https://www.bi.go.id/biwebservice/wskursbi.asmx/getSubKursJisdor3"
 # Nama proyek apa adanya. Tidak menyamar sebagai browser (docs/bi-api-findings.md).
@@ -146,15 +149,6 @@ def tulis_parquet(data: pd.DataFrame, tujuan: Path) -> None:
         sementara.unlink(missing_ok=True)
 
 
-def perlu_latih(dashboard: Path, tanggal_terakhir: pd.Timestamp) -> bool:
-    # Run model yang gagal kemarin diulang hari ini walaupun tidak ada data baru.
-    try:
-        isi = json.loads(dashboard.read_text(encoding="utf-8"))
-        return isi["tanggal_terakhir"] != tanggal_terakhir.strftime("%Y-%m-%d")
-    except (OSError, ValueError, KeyError):
-        return True
-
-
 def jalankan_harian(
     latih_prediksi: str = LATIH_PREDIKSI_BAKU,
     snapshot: Path = SNAPSHOT,
@@ -162,6 +156,7 @@ def jalankan_harian(
     folder_run: Path = FOLDER_RUN,
     folder_mentah: Path = FOLDER_MENTAH,
     folder_status: Path = FOLDER_STATUS,
+    folder_registry: Path = FOLDER_REGISTRY,
     sumber: str = "Bank Indonesia",
     ambil: Callable[[date, date], bytes] = ambil_bi,
     hari_ini: date | None = None,
@@ -181,6 +176,8 @@ def jalankan_harian(
         "percobaan_ambil": 0,
         "n_observasi_baru": 0,
         "run_id": None,
+        "dipromosikan": None,
+        "alasan_tolak": [],
         "pesan": None,
     }
 
@@ -212,8 +209,12 @@ def jalankan_harian(
             tulis_parquet(data, snapshot)
         status["tanggal_terakhir"] = data["tanggal"].iat[-1].strftime("%Y-%m-%d")
 
+        # Dilatih ulang bila ada data baru atau kode berubah. Model yang gagal kemarin tidak
+        # meninggalkan kandidat, jadi dicoba lagi hari ini walaupun tidak ada data baru.
         status["tahap"] = "model"
-        if not perlu_latih(dashboard, data["tanggal"].iat[-1]):
+        if sudah_dinilai(
+            folder_registry, status["tanggal_terakhir"], versi_kode()["commit"], latih_prediksi
+        ):
             status["status"] = "tidak ada data baru"
             return status
 
@@ -226,11 +227,14 @@ def jalankan_harian(
             batas_latih_prediksi=LATIH_PREDIKSI[latih_prediksi],
         )
         run["latih_prediksi"] = latih_prediksi
-        isi_dashboard = untuk_dashboard(run)
         tulis_json(run, folder_run / f"{run['run_id']}.json")
-        tulis_json(isi_dashboard, dashboard)
         status["run_id"] = run["run_id"]
-        status["status"] = "berhasil"
+
+        status["tahap"] = "promosi"
+        keputusan = promosikan(run, folder_registry, dashboard)
+        status["dipromosikan"] = keputusan["dipromosikan"]
+        status["alasan_tolak"] = keputusan["alasan_tolak"]
+        status["status"] = "berhasil" if keputusan["dipromosikan"] else "kandidat ditolak"
         return status
     except Exception as error:  # noqa: BLE001 - setiap kegagalan dicatat di status run
         status["pesan"] = f"{type(error).__name__}: {error}"
@@ -258,6 +262,7 @@ def main() -> None:
     )
     parser.add_argument("--sumber", default="Bank Indonesia", help="label sumber untuk dashboard")
     parser.add_argument("--dashboard", type=Path, default=HASIL_DASHBOARD)
+    parser.add_argument("--registry", type=Path, default=FOLDER_REGISTRY)
     args = parser.parse_args()
 
     if not args.snapshot.is_file():
@@ -268,7 +273,13 @@ def main() -> None:
         args.snapshot.parent.mkdir(parents=True, exist_ok=True)
         shutil.copyfile(args.benih, args.snapshot)
 
-    status = jalankan_harian(args.latih_prediksi, args.snapshot, args.dashboard, sumber=args.sumber)
+    status = jalankan_harian(
+        args.latih_prediksi,
+        args.snapshot,
+        args.dashboard,
+        folder_registry=args.registry,
+        sumber=args.sumber,
+    )
     print(json.dumps(status, ensure_ascii=False, indent=2))
     sys.exit(0 if status["status"] != "gagal" else 1)
 
