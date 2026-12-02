@@ -11,12 +11,12 @@ Status: ✅ selesai · 🟡 sebagian · ⬜ belum. Langkah bertanda ★ ditambah
 | Fase | Selesai | Sebagian | Belum | Total |
 |---|---:|---:|---:|---:|
 | Tahap 0 Validasi environment | 5 | 0 | 0 | 5 |
-| Fase 1 Fondasi dan model | 4 | 4 | 1 | 9 |
+| Fase 1 Fondasi dan model | 5 | 3 | 1 | 9 |
 | Fase 2 Pipeline AWS | 0 | 1 | 7 | 8 |
 | Fase 3 Registry dan dashboard | 1 | 2 | 4 | 7 |
 | Fase 4 Robustness, monitoring, dokumentasi | 0 | 3 | 3 | 6 |
 | Fase 5 Demo dan perbaikan akhir | 0 | 0 | 4 | 4 |
-| **Total** | **10** | **10** | **19** | **39** |
+| **Total** | **11** | **9** | **19** | **39** |
 
 ## Tahap 0 Validasi environment · selesai
 
@@ -37,7 +37,7 @@ Catatan: hasil uji jadwal saat lab tertutup ([matriks §9](aws-capability-matrix
 | 1.1 | Kontrak data dan kunci data uji | ✅ | Timothy | |
 | 1.2 | Kerangka walk-forward | ✅ | Aaron | `src/evaluation/walk_forward.py`. Random walk di snapshot demo identik dengan `jisdor.py`: 475 tanggal, MAE 42,28, RMSE 57,06, akurasi arah 0,6% |
 | 1.3 | Baseline random walk | ✅ | Vincent | |
-| 1.4 | Feature engineering | 🟡 | Vincent | Momentum dan hari dalam minggu (proposal §3.2) |
+| 1.4 | Feature engineering | ✅ | Vincent, Aaron | `src/features/jisdor.py`: 5 fitur demo + momentum_20, jarak_rata_rata_20, volatilitas_20, hari_target. Dipakai XGBoost di 1.6 |
 | 1.5 | ARIMA | ✅ | Aaron | ARIMA(2,1,1) pada log kurs, refit tiap 20 hari. Validasi MAE 42,33 vs random walk 42,28. [Hasil](hasil-arima.md) |
 | 1.6 | XGBoost | 🟡 | Vincent | Walk-forward, hyperparameter dari validasi |
 | 1.7 | Perbandingan dan reproducibility | 🟡 | Vincent | ARIMA, simpan parameter, versi data, commit id. Directional accuracy sudah ada di `hitung_metrik` (1.2) |
