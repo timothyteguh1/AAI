@@ -29,6 +29,26 @@ jobs:
       - name: Test (pytest)
         run: uv run pytest -v
 
+  docker:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+
+      - name: Tes di dalam container (target uji)
+        run: docker build --target uji -t fx-harian:uji .
+
+      - name: Build image alur harian
+        run: docker build --build-arg KODE_COMMIT=${{ github.sha }} -t fx-harian .
+
+      - name: Entrypoint bisa dijalankan
+        run: docker run --rm fx-harian --help
+
+      # Hanya saat dipicu manual, supaya push biasa tidak bergantung pada server BI.
+      # Bukti untuk langkah 2.0: apakah API BI bisa diakses dari IP pusat data.
+      - name: Uji akses API BI dari runner GitHub
+        if: github.event_name == 'workflow_dispatch'
+        run: docker run --rm fx-harian --cek-sumber
+
   cek-kredensial-bocor:
     runs-on: ubuntu-latest
     steps:

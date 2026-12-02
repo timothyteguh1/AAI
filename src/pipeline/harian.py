@@ -245,6 +245,29 @@ def jalankan_harian(
         tulis_json(status, folder_status / f"{mulai_run:%Y%m%dT%H%M%S%fZ}.json")
 
 
+def cek_sumber(
+    hari_ini: date | None = None,
+    ambil: Callable[[date, date], bytes] = ambil_bi,
+    tidur: Callable[[float], None] = time.sleep,
+) -> dict:
+    """Uji akses API BI dari lingkungan ini tanpa menulis apa pun (bukti untuk langkah 2.0)."""
+    hari_ini = hari_ini or pd.Timestamp.now(tz=ZONA).date()
+    mulai = hari_ini - pd.Timedelta(days=TUMPANG_TINDIH)
+    hasil = {"rentang": f"{mulai:%Y-%m-%d}/{hari_ini:%Y-%m-%d}", "berhasil": False}
+    try:
+        mentah, hasil["percobaan"] = dengan_coba_ulang(lambda: ambil(mulai, hari_ini), tidur=tidur)
+        data = validasi(parse_jisdor_xml(mentah), batas_atas=pd.Timestamp(hari_ini))
+        hasil |= {"berhasil": not data.empty, "n_baris": len(data)}
+        if not data.empty:
+            hasil |= {
+                "tanggal_terakhir": data["tanggal"].iat[-1].strftime("%Y-%m-%d"),
+                "kurs_terakhir": float(data["kurs"].iat[-1]),
+            }
+    except Exception as error:  # noqa: BLE001 - hasil uji harus selalu tercetak
+        hasil["pesan"] = f"{type(error).__name__}: {error}"
+    return hasil
+
+
 def main() -> None:
     parser = argparse.ArgumentParser(description="Alur harian JISDOR: ambil, validasi, model.")
     parser.add_argument(
@@ -263,7 +286,17 @@ def main() -> None:
     parser.add_argument("--sumber", default="Bank Indonesia", help="label sumber untuk dashboard")
     parser.add_argument("--dashboard", type=Path, default=HASIL_DASHBOARD)
     parser.add_argument("--registry", type=Path, default=FOLDER_REGISTRY)
+    parser.add_argument(
+        "--cek-sumber",
+        action="store_true",
+        help="hanya uji akses API BI dari lingkungan ini, tanpa menulis apa pun",
+    )
     args = parser.parse_args()
+
+    if args.cek_sumber:
+        hasil = cek_sumber()
+        print(json.dumps(hasil, ensure_ascii=False, indent=2))
+        sys.exit(0 if hasil["berhasil"] else 1)
 
     if not args.snapshot.is_file():
         if args.benih is None or not args.benih.is_file():

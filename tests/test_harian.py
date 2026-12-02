@@ -305,3 +305,17 @@ def test_perubahan_kode_memicu_latih_ulang_tanpa_data_baru(folder, penuh, monkey
 
     assert status["status"] == "berhasil"
     assert status["n_observasi_baru"] == 0
+
+
+def test_cek_sumber_tidak_menulis_dan_melaporkan_hasil(penuh):
+    from src.pipeline.harian import cek_sumber
+
+    hasil = cek_sumber(hari_ini=HARI_INI, ambil=sumber_bi(penuh), tidur=lambda _: None)
+
+    assert hasil["berhasil"]
+    assert hasil["tanggal_terakhir"] == "2026-12-02"
+    assert hasil["n_baris"] == 8
+
+    ditolak = cek_sumber(hari_ini=HARI_INI, ambil=lambda m, a: b"<html>Akses Ditolak</html>")
+    assert not ditolak["berhasil"]
+    assert "DataTidakValid" in ditolak["pesan"]

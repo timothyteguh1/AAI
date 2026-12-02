@@ -1,0 +1,9 @@
+# Hanya pyproject.toml, uv.lock, src/, dan tests/ yang dibutuhkan image.
+# Data, artefak, dan kredensial tidak pernah masuk image.
+*
+!pyproject.toml
+!uv.lock
+!src/
+!tests/
+**/__pycache__
+**/*.py[cod]
