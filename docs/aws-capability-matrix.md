@@ -255,7 +255,7 @@ Resource yang sudah ada sebelumnya dan **tidak boleh disentuh**: bucket `a2i-240
 | Komponen | Nilai |
 |---|---|
 | Schedule | `uji-jadwal-tiap-jam`, `rate(1 hour)`, dibuat 2 Des 2026 14.29 UTC (21.29 WIB) |
-| Tembakan otomatis pertama | Sekitar 15.29 UTC (22.29 WIB) |
+| Tembakan otomatis pertama | 14.30 UTC (21.30 WIB), kurang dari satu menit setelah jadwal dibuat. Object `20261202T143002Z.json` berisi `"sumber": "eventbridge-scheduler"` |
 | Sesi lab berakhir | Sekitar 18.18 UTC (01.18 WIB, 3 Des), saat timer 4 jam habis |
 | Bukti | `s3://fx-forecastops-489202716529/_uji-jadwal/` |
 
